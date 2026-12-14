@@ -119,16 +119,14 @@ export default async function HomePage({ locale }: { locale: LocaleID }) {
         <DownloadButton locale={locale} />
       </section>
 
-      <figure className="shot">
-        <noscript>
-          <Image
-            src={menuBarShot}
-            alt={t("menuBar.alt")}
-            className="shot-narrow"
-            sizes="(max-width: 52rem) 100vw, 420px"
-            loading="eager"
-          />
-        </noscript>
+      <figure className="shot menu-bar-shot">
+        <Image
+          src={menuBarShot}
+          alt={t("menuBar.alt")}
+          className="shot-narrow"
+          sizes="(max-width: 420px) 100vw, 420px"
+          fetchPriority="high"
+        />
         <PopoverDemo
           data={demoData()}
           strings={demoStrings(locale)}

@@ -1401,11 +1401,6 @@
     color: rgb(255 255 255 / 0.51);
   }
 }
-@media (scripting: none) {
-  .pd-desktop {
-    display: none;
-  }
-}
 
 @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
   .pd-menubar,

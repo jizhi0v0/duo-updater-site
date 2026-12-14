@@ -464,8 +464,18 @@ pre code {
   color: var(--text);
 }
 
-@media (scripting: none) {
-  .demo-caption {
+.menu-bar-shot > .shot-narrow {
+  display: none;
+}
+
+/* Landscape phones can exceed the width limit, so also check their height. */
+@media (max-width: 36rem), (pointer: coarse) and (max-height: 36rem), (scripting: none) {
+  .menu-bar-shot > .shot-narrow {
+    display: block;
+  }
+
+  .menu-bar-shot > .pd-desktop,
+  .menu-bar-shot .demo-caption {
     display: none;
   }
 }

@@ -40,8 +40,8 @@ and the HTML controls in `components/demo`. Its starting point is the menu
 bar window in DuoUpdater 0.5.47. Search, sorting, tool groups, update queues
 and progress run in page memory. Reloading resets the demo. System windows,
 settings and Quit are visual references. The download link above the demo
-still points to the real release. With JavaScript disabled the original
-menu bar image appears.
+still points to the real release. The original menu bar screenshot appears
+on phones in portrait and landscape and whenever JavaScript is disabled.
 
 The demo uses sRGB stills from the opening frames of the Golden Gate
 Sunset and Night aerials in macOS 27. Light mode uses the sunset with a
