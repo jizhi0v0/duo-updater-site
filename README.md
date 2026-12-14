@@ -43,10 +43,10 @@ settings and Quit are visual references. The download link above the demo
 still points to the real release. With JavaScript disabled the original
 menu bar image appears.
 
-The desktop and portrait backgrounds in `public/demo/` are crops of the
-opening frame of the Golden Gate aerial supplied with macOS 27. Both use
-the same sRGB still in light and dark mode. The wallpaper stays in the site
-and is not bundled with the glass package.
+The demo uses sRGB stills from the opening frames of the Golden Gate
+Sunset and Night aerials in macOS 27. Light mode uses the sunset with a
+separate portrait crop. Dark mode repositions the night image on narrow
+screens. These assets live in `public/demo/` and stay out of the glass package.
 
 The checked-in snapshot uses the prototype's curated app versions and
 icons from 2026-10-18, with the 0.5.47 window version and translations.

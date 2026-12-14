@@ -1,6 +1,6 @@
 /* The popover demo (PopoverDemo.tsx). Sizes are the app's own points, one CSS
    pixel each: a 370pt popover, 44pt rows, 30pt icons, 13pt body text and 10pt
-   captions. Colours are macOS's system colours for each appearance. */
+   captions. */
 
 .pd-desktop {
   --pd-text: #000;
@@ -9,6 +9,7 @@
   --pd-separator: rgb(0 0 0 / 0.1);
   --pd-fill: rgb(0 0 0 / 0.05);
   --pd-accent: #007aff;
+  --pd-remote-version: #a1daff;
   --pd-focus: rgb(18 105 244 / 0.57);
   --pd-gold: #e6b500;
   --pd-green: #34c759;
@@ -43,6 +44,9 @@
 @media (prefers-color-scheme: dark) {
   .pd-desktop {
     color-scheme: dark;
+    background-color: #102033;
+    background-image: url("/demo/golden-gate-night.avif");
+    --pd-remote-version: var(--pd-accent);
     --pd-focus: rgb(33 169 252 / 0.58);
     --pd-text: #fff;
     --pd-secondary: rgb(255 255 255 / 0.6);
@@ -785,10 +789,22 @@
 }
 
 .pd-version-new {
-  color: var(--pd-accent);
   letter-spacing: normal;
   font-weight: 600;
   transform: translateX(0.75px);
+}
+
+/* Solid fallback surfaces inherit the version line color. */
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .pd-version-new {
+    color: var(--pd-remote-version);
+  }
+}
+
+@media (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
+  .pd-version-new {
+    color: inherit;
+  }
 }
 
 .pd-action {
@@ -1462,14 +1478,25 @@
 
 /* ── Narrow screens ───────────────────────────────────────────────────── */
 
+@media (prefers-color-scheme: dark) and (max-width: 40rem) {
+  .pd-desktop {
+    background-position: 40% top;
+  }
+}
+
+@media (prefers-color-scheme: light) and (max-width: 30rem) {
+  .pd-desktop {
+    background-image: url("/demo/golden-gate-portrait.avif");
+    background-position: center top;
+  }
+}
+
 @media (max-width: 30rem) {
   .pd-desktop {
     min-height: 0;
     padding: 32px 8px 12px;
     border-radius: 12px;
-    /* Keep the portrait crop at full height when search shortens the list. */
-    background-image: url("/demo/golden-gate-portrait.avif");
-    background-position: center top;
+    /* Keep the wallpaper at full height when search shortens the list. */
     background-size: auto max(100%, 42.5rem);
   }
 
