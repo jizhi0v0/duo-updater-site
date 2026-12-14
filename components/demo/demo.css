@@ -9,7 +9,6 @@
   --pd-separator: rgb(0 0 0 / 0.1);
   --pd-fill: rgb(0 0 0 / 0.05);
   --pd-accent: #007aff;
-  --pd-remote-version: #a1daff;
   --pd-focus: rgb(18 105 244 / 0.57);
   --pd-gold: #e6b500;
   --pd-green: #34c759;
@@ -46,7 +45,6 @@
     color-scheme: dark;
     background-color: #102033;
     background-image: url("/demo/golden-gate-night.avif");
-    --pd-remote-version: var(--pd-accent);
     --pd-focus: rgb(33 169 252 / 0.58);
     --pd-text: #fff;
     --pd-secondary: rgb(255 255 255 / 0.6);
@@ -789,22 +787,10 @@
 }
 
 .pd-version-new {
+  color: var(--pd-accent);
   letter-spacing: normal;
   font-weight: 600;
   transform: translateX(0.75px);
-}
-
-/* Solid fallback surfaces inherit the version line color. */
-@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-  .pd-version-new {
-    color: var(--pd-remote-version);
-  }
-}
-
-@media (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
-  .pd-version-new {
-    color: inherit;
-  }
 }
 
 .pd-action {
@@ -1312,6 +1298,7 @@
 }
 
 @media (prefers-contrast: more) {
+  .pd-version-new,
   .pd-sort-label {
     color: var(--pd-text);
   }
