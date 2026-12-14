@@ -413,7 +413,8 @@ pre code {
   margin: 0 0 4.5rem;
 }
 
-.shot img {
+.shot-narrow,
+.shot-wide {
   display: block;
   margin-inline: auto;
   border-radius: 12px;
@@ -456,6 +457,17 @@ pre code {
 
 .shot figcaption p:last-child {
   margin-bottom: 0;
+}
+
+.shot .demo-caption {
+  font-weight: 500;
+  color: var(--text);
+}
+
+@media (scripting: none) {
+  .demo-caption {
+    display: none;
+  }
 }
 
 /* rehype-slug puts an id on every heading it renders, so any of them can be

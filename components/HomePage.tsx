@@ -3,7 +3,9 @@ import Image from "next/image";
 import { getTranslations } from "next-intl/server";
 
 import DownloadButton from "@/components/DownloadButton";
+import PopoverDemo from "@/components/demo/PopoverDemo";
 import { localeInfo, localizedPath, type LocaleID } from "@/i18n/locales";
+import { demoData, demoStrings } from "@/lib/demo";
 import { typeset } from "@/lib/typeset";
 import { fetchLatestRelease, REPO } from "@/lib/release";
 import { SITE } from "@/lib/site";
@@ -118,17 +120,25 @@ export default async function HomePage({ locale }: { locale: LocaleID }) {
       </section>
 
       <figure className="shot">
-        <Image
-          src={menuBarShot}
-          alt={t("menuBar.alt")}
-          className="shot-narrow"
-          sizes="(max-width: 52rem) 100vw, 420px"
-          priority
+        <noscript>
+          <Image
+            src={menuBarShot}
+            alt={t("menuBar.alt")}
+            className="shot-narrow"
+            sizes="(max-width: 52rem) 100vw, 420px"
+            loading="eager"
+          />
+        </noscript>
+        <PopoverDemo
+          data={demoData()}
+          strings={demoStrings(locale)}
+          languageTag={localeInfo(locale).tag}
         />
         {/* Two paragraphs rather than one long caption: `text-wrap: balance`
             stops applying past a browser-imposed line ceiling (see the rule in
             globals.css), and a merged caption would sail past it. */}
         <figcaption>
+          <p className="demo-caption">{t("menuBar.demo")}</p>
           <p>{t.rich("menuBar.caption1", { strong: (chunks) => <strong>{chunks}</strong> })}</p>
           <p>{t("menuBar.caption2")}</p>
         </figcaption>

@@ -146,6 +146,12 @@ async function syncChangelog(from, to) {
   }
 }
 
+// The demo snapshot also needs the curated apps, CLI and Homebrew on this Mac.
+if (process.argv.includes("--demo")) {
+  const { syncDemo } = await import("./sync-demo.mjs");
+  await syncDemo({ appRepo, siteRoot, selfVersion: released });
+}
+
 await syncChangelog("CHANGELOG.md", "content/changelog.md");
 
 // The translations the app's own What's New window reads: each covers the

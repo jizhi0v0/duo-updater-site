@@ -1,0 +1,231 @@
+{
+  "syncedAt": "2026-10-18",
+  "selfVersion": "0.5.47",
+  "apps": [
+    {
+      "bundleID": "example.duo.antigravity",
+      "name": "Antigravity",
+      "runtime": "electron",
+      "source": "Vendor",
+      "installed": "2.15.1",
+      "latest": "2.24.0",
+      "hasUpdate": true,
+      "icon": "/demo/icons/antigravity.png"
+    },
+    {
+      "bundleID": "example.duo.bitwarden",
+      "name": "Bitwarden",
+      "runtime": "electron",
+      "source": "GitHub",
+      "installed": "2026.9.0",
+      "latest": "2026.10.0",
+      "hasUpdate": true,
+      "icon": "/demo/icons/bitwarden.png"
+    },
+    {
+      "bundleID": "example.duo.bruno",
+      "name": "Bruno",
+      "runtime": "electron",
+      "source": "GitHub",
+      "installed": "4.1.0",
+      "latest": "4.2.1",
+      "hasUpdate": true,
+      "icon": "/demo/icons/bruno.png"
+    },
+    {
+      "bundleID": "example.duo.claude",
+      "name": "Claude",
+      "runtime": "electron",
+      "source": "Vendor",
+      "installed": "2.42304.0",
+      "latest": "2.42304.0",
+      "hasUpdate": false,
+      "icon": "/demo/icons/claude.png"
+    },
+    {
+      "bundleID": "example.duo.code",
+      "name": "Code",
+      "runtime": "electron",
+      "source": "Vendor",
+      "installed": "1.140.0",
+      "latest": "1.142.0",
+      "hasUpdate": true,
+      "icon": "/demo/icons/code.png"
+    },
+    {
+      "bundleID": "example.duo.cursor",
+      "name": "Cursor",
+      "runtime": "electron",
+      "source": "Vendor",
+      "installed": "3.21.18",
+      "latest": "3.25.9",
+      "hasUpdate": true,
+      "icon": "/demo/icons/cursor.png"
+    },
+    {
+      "bundleID": "example.duo.ghostty",
+      "name": "Ghostty",
+      "runtime": "native",
+      "source": "Sparkle",
+      "installed": "1.3.1",
+      "latest": "1.3.1",
+      "hasUpdate": false,
+      "icon": "/demo/icons/ghostty.png"
+    },
+    {
+      "bundleID": "example.duo.goose",
+      "name": "Goose",
+      "runtime": "electron",
+      "source": "GitHub",
+      "installed": "1.51.0",
+      "latest": "1.55.0",
+      "hasUpdate": true,
+      "icon": "/demo/icons/goose.png"
+    },
+    {
+      "bundleID": "example.duo.handy",
+      "name": "Handy",
+      "runtime": "tauri",
+      "source": "GitHub",
+      "installed": "0.9.7",
+      "latest": "0.9.8",
+      "hasUpdate": true,
+      "icon": "/demo/icons/handy.png"
+    },
+    {
+      "bundleID": "example.duo.iina",
+      "name": "IINA",
+      "runtime": "native",
+      "source": "Sparkle",
+      "installed": "1.5.0",
+      "latest": "1.5.0",
+      "hasUpdate": false,
+      "icon": "/demo/icons/iina.png"
+    },
+    {
+      "bundleID": "example.duo.jan",
+      "name": "Jan",
+      "runtime": "tauri",
+      "source": "GitHub",
+      "installed": "0.8.5",
+      "latest": "0.8.6",
+      "hasUpdate": true,
+      "icon": "/demo/icons/jan.png"
+    },
+    {
+      "bundleID": "example.duo.keepassxc",
+      "name": "KeePassXC",
+      "runtime": "qt",
+      "source": "GitHub",
+      "installed": "2.7.12",
+      "latest": "2.7.12",
+      "hasUpdate": false,
+      "icon": "/demo/icons/keepassxc.png"
+    },
+    {
+      "bundleID": "example.duo.kiro",
+      "name": "Kiro",
+      "runtime": "electron",
+      "source": "Vendor",
+      "installed": "1.1.14",
+      "latest": "1.3.11",
+      "hasUpdate": true,
+      "icon": "/demo/icons/kiro.png"
+    },
+    {
+      "bundleID": "example.duo.localsend",
+      "name": "LocalSend",
+      "runtime": "flutter",
+      "source": "App Store",
+      "installed": "1.18.2",
+      "latest": "1.18.2",
+      "hasUpdate": false,
+      "icon": "/demo/icons/localsend.png"
+    },
+    {
+      "bundleID": "example.duo.maccy",
+      "name": "Maccy",
+      "runtime": "native",
+      "source": "Sparkle",
+      "installed": "2.7.1",
+      "latest": "2.7.1",
+      "hasUpdate": false,
+      "icon": "/demo/icons/maccy.png"
+    },
+    {
+      "bundleID": "example.duo.markedit",
+      "name": "MarkEdit",
+      "runtime": "native",
+      "source": "GitHub",
+      "installed": "1.36.0",
+      "latest": "1.37.0",
+      "hasUpdate": true,
+      "icon": "/demo/icons/markedit.png"
+    },
+    {
+      "bundleID": "example.duo.opencode",
+      "name": "OpenCode",
+      "runtime": "electron",
+      "source": "GitHub",
+      "installed": "1.18.35",
+      "latest": "1.19.3",
+      "hasUpdate": true,
+      "icon": "/demo/icons/opencode.png"
+    },
+    {
+      "bundleID": "example.duo.raycast",
+      "name": "Raycast",
+      "runtime": "native",
+      "source": "Vendor",
+      "installed": "2.4.1.0",
+      "latest": "2.8.2.0",
+      "hasUpdate": true,
+      "icon": "/demo/icons/raycast.png"
+    },
+    {
+      "bundleID": "example.duo.rectangle",
+      "name": "Rectangle",
+      "runtime": "native",
+      "source": "Sparkle",
+      "installed": "2.0.3",
+      "latest": "2.0.3",
+      "hasUpdate": false,
+      "icon": "/demo/icons/rectangle.png"
+    },
+    {
+      "bundleID": "example.duo.rustdesk",
+      "name": "RustDesk",
+      "runtime": "flutter",
+      "source": "GitHub",
+      "installed": "1.4.9",
+      "latest": "1.5.0",
+      "hasUpdate": true,
+      "icon": "/demo/icons/rustdesk.png"
+    },
+    {
+      "bundleID": "example.duo.utm",
+      "name": "UTM",
+      "runtime": "native",
+      "source": "GitHub",
+      "installed": "5.0.5",
+      "latest": "5.0.8",
+      "hasUpdate": true,
+      "icon": "/demo/icons/utm.png"
+    }
+  ],
+  "homebrewUpdates": 18,
+  "toolGroups": [
+    {
+      "name": "uv",
+      "updates": 1
+    },
+    {
+      "name": "npm",
+      "updates": 5
+    },
+    {
+      "name": "pnpm",
+      "updates": 4
+    }
+  ]
+}

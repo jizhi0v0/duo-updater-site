@@ -1,0 +1,1540 @@
+/* The popover demo (PopoverDemo.tsx). Sizes are the app's own points, one CSS
+   pixel each: a 370pt popover, 44pt rows, 30pt icons, 13pt body text and 10pt
+   captions. Colours are macOS's system colours for each appearance. */
+
+.pd-desktop {
+  --pd-text: #000;
+  --pd-secondary: rgb(0 0 0 / 0.54);
+  --pd-tertiary: rgb(0 0 0 / 0.26);
+  --pd-separator: rgb(0 0 0 / 0.1);
+  --pd-fill: rgb(0 0 0 / 0.05);
+  --pd-accent: #007aff;
+  --pd-focus: rgb(18 105 244 / 0.57);
+  --pd-gold: #e6b500;
+  --pd-green: #34c759;
+  --pd-rim: rgb(255 255 255 / 0.22);
+  --pd-search-filter: blur(4px) brightness(0.93) saturate(2.1);
+  --pd-search-edge: 0 0 0 0.5px rgb(0 0 0 / 0.12);
+  --pd-search-tint: rgb(249 254 255 / 0.39);
+  --pd-search-glow: rgb(255 255 255 / 0.12);
+  --pd-menubar: rgb(255 255 255 / 0.32);
+  --pd-menubar-text: rgb(0 0 0 / 0.85);
+
+  position: relative;
+  box-sizing: border-box;
+  min-height: 680px;
+  padding: 32px 24px 12px 0;
+  margin: 0 auto;
+  max-width: 64rem;
+  border-radius: 14px;
+  overflow: clip;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", var(--sans, system-ui);
+  font-size: 13px;
+  line-height: 1.25;
+  color: var(--pd-text);
+  text-align: left;
+  color-scheme: light;
+  /* Restore the desktop system font's native rasterization inside the demo. */
+  -webkit-font-smoothing: auto;
+  box-shadow: var(--shadow);
+  /* A wallpaper with edges in it: glass over a smooth gradient has nothing to bend. */
+  background:
+    radial-gradient(circle at 78% 18%, #ffd36e 0 9%, transparent 9.2%),
+    radial-gradient(circle at 92% 62%, #ff7a59 0 15%, transparent 15.2%),
+    radial-gradient(circle at 66% 88%, #5b8cff 0 21%, transparent 21.2%),
+    radial-gradient(ellipse at 20% 30%, #9ad5ff 0, transparent 55%),
+    radial-gradient(ellipse at 40% 100%, #7a5cff 0, transparent 60%),
+    linear-gradient(160deg, #c9e6ff 0%, #8ab8ff 45%, #6d6af0 100%);
+}
+
+@media (prefers-color-scheme: dark) {
+  .pd-desktop {
+    color-scheme: dark;
+    --pd-focus: rgb(33 169 252 / 0.58);
+    --pd-text: #fff;
+    --pd-secondary: rgb(255 255 255 / 0.6);
+    --pd-tertiary: rgb(255 255 255 / 0.25);
+    --pd-separator: rgb(255 255 255 / 0.1);
+    --pd-fill: rgb(255 255 255 / 0.08);
+    --pd-green: #30d158;
+    --pd-gold: #fff17c;
+    --pd-rim: rgb(255 255 255 / 0.16);
+    --pd-search-filter: blur(6px) contrast(0.825) brightness(1.01) saturate(1.61);
+    --pd-search-edge: inset 0 0 0 0.5px rgb(255 255 255 / 0.18);
+    --pd-search-tint: rgb(238 240 255 / 0.215);
+    --pd-search-glow: rgb(255 255 255 / 0.22);
+    --pd-menubar: rgb(0 0 0 / 0.28);
+    --pd-menubar-text: rgb(255 255 255 / 0.92);
+    background:
+      radial-gradient(circle at 78% 18%, #e0a43a 0 9%, transparent 9.2%),
+      radial-gradient(circle at 92% 62%, #c2432b 0 15%, transparent 15.2%),
+      radial-gradient(circle at 66% 88%, #2747a8 0 21%, transparent 21.2%),
+      radial-gradient(ellipse at 20% 30%, #1f4f7a 0, transparent 55%),
+      radial-gradient(ellipse at 40% 100%, #3a1f8a 0, transparent 60%),
+      linear-gradient(160deg, #0d1b33 0%, #172c5c 45%, #241a52 100%);
+  }
+}
+
+/* ── Menu bar ─────────────────────────────────────────────────────────── */
+
+.pd-menubar {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 22px 0 14px;
+  color: var(--pd-menubar-text);
+  background: var(--pd-menubar);
+  backdrop-filter: blur(20px) saturate(1.6);
+}
+
+.pd-menubar-apple svg {
+  fill: currentColor;
+}
+
+.pd-menubar-spacer {
+  flex: 1;
+}
+
+.pd-menubar-item {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 24px;
+  border: 0;
+  padding: 0;
+  border-radius: 12px;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.pd-menubar-item[aria-expanded="true"],
+.pd-menubar-item:hover {
+  background: rgb(255 255 255 / 0.12);
+}
+
+.pd-badge {
+  font-weight: 600;
+  font-stretch: condensed;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Panel ────────────────────────────────────────────────────────────── */
+
+.pd-panel {
+  position: relative;
+  margin-left: auto;
+  width: 370px;
+}
+
+.pd-panel[inert],
+.pd-status-row .pd-button[inert] {
+  visibility: hidden;
+}
+
+.pd-status-row .pd-button[inert] {
+  opacity: 0;
+}
+
+.pd-content {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Cool reflection from the top of the desktop, fading into the base tint. */
+@media (prefers-color-scheme: light) {
+  .pd-panel > .dg-diffusion {
+    background:
+      linear-gradient(rgb(0 187 255 / 0.03) var(--dg-bleed), transparent calc(var(--dg-bleed) + 180px)),
+      var(--dg-tint);
+  }
+}
+
+/* WebKit isolates the positioned content above the filtered layers, which
+   turns blended labels gray. Keep the content in normal flow there and put
+   the glass at the back of the panel's own stacking context. */
+@supports (-webkit-backdrop-filter: blur(1px)) {
+  .pd-panel {
+    z-index: 0;
+  }
+
+  .pd-panel::before,
+  .pd-panel > .dg-diffusion,
+  .pd-panel > .dg-highlights {
+    z-index: -1;
+  }
+
+  .pd-content {
+    position: static;
+  }
+
+  /* WebKit places the caption baselines one Retina pixel lower. */
+  .pd-show-failed > span {
+    position: relative;
+    top: -0.5px;
+  }
+
+  .pd-bubble-body > div {
+    transform: translateY(-0.5px);
+  }
+
+  .pd-sort-label {
+    position: relative;
+    top: 1px;
+  }
+}
+
+/* Keep this content in the glass's stacking context. Secondary labels in
+   the native panel subtract ~102 from each channel or add ~77 in dark mode.
+   The light material's tint keeps all three channels above 102. */
+@media (forced-colors: none) and (prefers-contrast: no-preference) {
+  @supports (mix-blend-mode: plus-lighter) {
+    .pd-desktop {
+      --pd-ink: #666;
+      --pd-symbol-ink: #808080;
+      --pd-blend: difference;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      .pd-desktop {
+        --pd-ink: rgb(255 255 255 / 0.3);
+        --pd-symbol-ink: rgb(255 255 255 / 0.49);
+        --pd-blend: plus-lighter;
+      }
+    }
+
+    /* Engines without this media feature also reject its negation. */
+    @media (prefers-reduced-transparency: reduce) {
+      .pd-desktop {
+        --pd-ink: var(--pd-secondary);
+        --pd-symbol-ink: currentColor;
+        --pd-blend: normal;
+      }
+    }
+
+    .pd-desktop :is(.pd-footer-tools, .pd-header-tools) svg {
+      color: var(--pd-symbol-ink);
+      mix-blend-mode: var(--pd-blend);
+    }
+
+    /* Empty pages and their icons share a single vibrancy treatment. */
+    .pd-desktop :is(.pd-self span, .pd-status, .pd-cli .pd-tool-status, .pd-cli .pd-tool-icon,
+      .pd-apps:has(> .pd-empty), .pd-show-failed > span > span:last-of-type) {
+      color: var(--pd-ink);
+      mix-blend-mode: var(--pd-blend);
+    }
+  }
+}
+
+.pd-content > * + * {
+  border-top: 1px solid var(--pd-separator);
+}
+
+.pd-content > .pd-pages {
+  position: relative;
+  overflow: clip;
+  border-top: 0;
+  /* Interpolate from the app list's intrinsic height to the held tool
+     height as the pages slide. The tools themselves stay in the overlay. */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 1fr 0px;
+}
+
+.pd-apps {
+  min-height: 0;
+  position: relative;
+  left: 0;
+}
+
+/* ── Header ───────────────────────────────────────────────────────────── */
+
+.pd-header {
+  padding: 9px 12px 5px;
+  border-bottom: 1px solid var(--pd-separator);
+}
+
+.pd-title-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.pd-title {
+  flex: 1;
+  display: flex;
+  align-items: baseline;
+  gap: 5.5px;
+  padding-top: 2px;
+}
+
+.pd-name {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.2px;
+}
+
+.pd-self {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  font-size: 10px;
+  font-weight: 475;
+  letter-spacing: -0.1px;
+  color: var(--pd-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.pd-self svg {
+  color: var(--pd-gold);
+  align-self: center;
+}
+
+.pd-header-tools {
+  display: flex;
+  gap: 8px;
+  color: color-mix(in srgb, var(--pd-text) 72%, transparent);
+  margin-top: 5px;
+}
+
+.pd-icon-button,
+.pd-icon-static {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+}
+
+.pd-icon-button {
+  cursor: pointer;
+  border-radius: 4px;
+}
+
+.pd-icon-button:hover:not(:disabled) {
+  background: var(--pd-fill);
+}
+
+.pd-icon-button:active:not(:disabled) {
+  opacity: 0.6;
+}
+
+.pd-status-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.pd-status {
+  flex: 1;
+  min-width: 0;
+  font-size: 11.5px;
+  font-weight: 400;
+  color: var(--pd-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pd-button-placeholder {
+  height: 20px;
+}
+
+/* A small bordered-prominent button. */
+.pd-button {
+  flex: none;
+  height: 20px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 5px;
+  background: var(--pd-accent);
+  color: #fff;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 475;
+  letter-spacing: -0.1px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.pd-batch-cancel {
+  background: var(--pd-fill);
+  color: var(--pd-text);
+  box-shadow: inset 0 0 0 0.5px var(--pd-separator);
+}
+
+.pd-button:disabled,
+.pd-icon-button:disabled,
+.pd-cancel:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.pd-button:not(.pd-batch-cancel):enabled:active {
+  background: #0066eb;
+}
+
+.pd-batch-cancel:enabled:active {
+  background: color-mix(in srgb, var(--pd-text) 18%, transparent);
+}
+
+.pd-button:focus-visible,
+.pd-menubar-item:focus-visible,
+.pd-tools-back:focus-visible,
+.pd-groups-toggle:focus-visible,
+.pd-cancel:focus-visible,
+.pd-icon-button:focus-visible,
+.pd-mark:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--pd-accent) 50%, transparent);
+  outline-offset: 1px;
+}
+
+.pd-row-button {
+  min-width: 73px;
+  font-weight: 450;
+}
+
+.pd-status-row .pd-button {
+  padding-inline: 10.5px;
+}
+
+.pd-failures {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-top: 0;
+  border-bottom: 1px solid var(--pd-separator);
+  background: rgb(255 149 0 / 0.08);
+}
+
+.pd-failures .pd-batch-cancel {
+  padding-inline: 11px;
+  background: var(--pd-separator);
+  box-shadow: none;
+  font-weight: 600;
+  transform: translateY(-0.5px);
+}
+
+.pd-show-failed {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  gap: 8px;
+  background: none;
+  padding: 0;
+  border: 0;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 575;
+  letter-spacing: -0.05px;
+  color: inherit;
+  line-height: 15px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pd-show-failed > svg {
+  transform: translateY(-0.5px);
+}
+
+.pd-show-failed > svg,
+.pd-retry {
+  flex: none;
+  color: #e57f00;
+}
+
+.pd-retry {
+  width: 30px;
+  height: 20px;
+  border-radius: 5px;
+  background: var(--pd-fill);
+}
+
+.pd-retry svg {
+  transform: translate(-0.25px, 1px);
+}
+
+.pd-action:has(.pd-retry) {
+  gap: 7px;
+}
+
+.pd-action:has(.pd-retry) .pd-stage-label {
+  position: relative;
+  top: -0.5px;
+  font-weight: 475;
+}
+
+@media (prefers-color-scheme: dark) {
+  .pd-show-failed > svg {
+    color: #ffe26c;
+  }
+}
+
+.pd-show-failed > span {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1px;
+  min-width: 0;
+}
+
+.pd-show-failed strong {
+  font-weight: 600;
+}
+
+.pd-show-failed span span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pd-show-failed > span > span:first-of-type {
+  display: flex;
+  gap: 3px;
+  align-items: center;
+}
+
+.pd-show-failed > span > span:last-of-type,
+.pd-show-failed span svg {
+  flex: none;
+  color: var(--pd-secondary);
+}
+
+/* ── Search ───────────────────────────────────────────────────────────── */
+
+.pd-search {
+  position: relative;
+  margin: 8px 12px;
+  border-top: 0;
+  display: flex;
+  align-items: center;
+  height: 24px;
+  border-radius: 12px;
+  -webkit-backdrop-filter: var(--pd-search-filter);
+  backdrop-filter: var(--pd-search-filter);
+  background: var(--pd-search-tint);
+  box-shadow:
+    var(--pd-search-edge),
+    inset 0 1px 1px var(--pd-rim),
+    inset 0 -1px 1px var(--pd-rim),
+    inset 0 0 4px var(--pd-search-glow);
+  color: var(--pd-secondary);
+}
+
+.pd-search svg {
+  position: absolute;
+  left: 6.5px;
+  top: 5px;
+  pointer-events: none;
+}
+
+.pd-search input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 5px 0 24px;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  color: var(--pd-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 400;
+  outline: none;
+  caret-color: var(--pd-accent);
+}
+
+.pd-search input::placeholder {
+  color: color-mix(in srgb, var(--pd-text) 50%, transparent);
+}
+
+.pd-search:focus-within {
+  outline: 3px solid var(--pd-focus);
+}
+
+.pd-search input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  width: 13px;
+  height: 13px;
+  margin-right: 1px;
+  background: var(--pd-secondary);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='8' fill='white'/%3E%3Cpath d='M5 5l6 6m0-6l-6 6' stroke='black' stroke-width='1.5'/%3E%3C/svg%3E") center/contain no-repeat luminance;
+}
+
+/* ── Rows ─────────────────────────────────────────────────────────────── */
+
+.pd-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 12px 4px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: -0.2px;
+  line-height: 14px;
+}
+
+.pd-group::before {
+  content: "";
+  order: 1;
+  flex: 1;
+  height: 1px;
+  background: var(--pd-separator);
+}
+
+.pd-group span {
+  order: 2;
+  padding: 1px 6px 2px;
+  border-radius: 20px;
+  background: var(--pd-separator);
+  color: var(--pd-secondary);
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: normal;
+  font-variant-numeric: tabular-nums;
+}
+
+.pd-list ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.pd-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 380px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.pd-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 44px;
+  padding: 7px 12px;
+  box-sizing: border-box;
+}
+
+.pd-row + .pd-row {
+  height: 45px;
+  border-top: 1px solid var(--pd-separator);
+}
+
+.pd-row:has(.pd-by-id) {
+  height: auto;
+}
+
+.pd-by-id {
+  font-size: 10px;
+  line-height: 14px;
+  font-weight: 475;
+  transform: translateY(0.5px);
+  color: var(--pd-secondary);
+}
+
+.pd-icon {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  /* Match Finder's optical inset without changing the 30pt layout slot. */
+  scale: 1.025;
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.09));
+}
+
+.pd-text {
+  padding-top: 1px;
+  padding-right: 10px;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.pd-name-line {
+  display: flex;
+  align-items: center;
+  gap: 6.5px;
+  line-height: 16px;
+  min-width: 0;
+}
+
+.pd-text:has(.pd-installed) {
+  gap: 3px;
+  padding-top: 0;
+}
+
+.pd-text:has(.pd-installed) .pd-app-name {
+  line-height: 16px;
+}
+
+.pd-text:has(.pd-by-id) {
+  gap: 2px;
+  padding-top: 0.5px;
+  padding-bottom: 1.5px;
+}
+
+/* ID matches have a third caption and can use the full caption size. */
+.pd-text:has(.pd-by-id) .pd-version-line {
+  font-size: 10px;
+  font-weight: 475;
+  line-height: 12px;
+  letter-spacing: -0.1px;
+  padding: 0.5px 0 1px;
+}
+
+.pd-text:has(.pd-by-id) .pd-version-new {
+  font-weight: 500;
+  letter-spacing: inherit;
+  transform: translate(1px, 0.5px);
+}
+
+.pd-text:has(.pd-by-id) .pd-version-line span:first-child:not(.pd-installed) {
+  transform: translateY(0.5px);
+}
+
+.pd-text:has(.pd-by-id) .pd-version-line svg {
+  transform: translate(1px, 0.5px);
+}
+
+.pd-app-name {
+  font-weight: 400;
+  line-height: 17px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Balance the two baselines around the version arrow at Retina scale. */
+.pd-text:has(.pd-version-new):not(:has(.pd-by-id)) .pd-app-name {
+  transform: translateY(-0.5px);
+}
+
+.pd-mark:not([hidden]) {
+  flex: none;
+  display: inline-flex;
+  padding: 3.5px;
+  margin: -3.5px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  cursor: pointer;
+}
+
+.pd-mark .pd-runtime {
+  opacity: 0.68;
+}
+
+.pd-mark:hover:not(.pd-mark-open) {
+  background: var(--pd-fill);
+}
+
+.pd-runtime {
+  display: block;
+}
+
+.pd-runtime-electron { fill: #30b0c7; }
+.pd-runtime-tauri { fill: #ff9500; }
+.pd-runtime-flutter { fill: #32ade6; }
+.pd-runtime-qt { fill: #34c759; }
+.pd-runtime-native { fill: #8e8e93; }
+
+@media (prefers-color-scheme: dark) {
+  .pd-runtime-electron { fill: #40c8e0; }
+  .pd-runtime-tauri { fill: #ff9f0a; }
+  .pd-runtime-flutter { fill: #64d2ff; }
+  .pd-runtime-qt { fill: #30d158; }
+  .pd-runtime-native { fill: #98989d; }
+}
+
+/* The compact two-line layout uses the caption at its 75% minimum.
+   Match the arrow height to avoid different line-box rounding. */
+.pd-version-line {
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 7.5px;
+  color: var(--pd-text);
+  white-space: nowrap;
+  letter-spacing: -0.125px;
+  min-width: 0;
+}
+
+.pd-version-line:has(.pd-version-new) {
+  line-height: 11px;
+  padding-top: 1px;
+}
+
+.pd-version-line span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pd-version-line svg {
+  flex: none;
+  transform: translateX(0.75px);
+}
+
+.pd-installed {
+  font-size: 10px;
+  font-weight: 475;
+  color: var(--pd-secondary);
+  letter-spacing: normal;
+}
+
+.pd-version-new {
+  color: var(--pd-accent);
+  letter-spacing: normal;
+  font-weight: 600;
+  transform: translateX(0.75px);
+}
+
+.pd-action {
+  flex: none;
+  min-width: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.pd-action:has(.pd-cancel) {
+  min-width: 24px;
+}
+
+.pd-cancel {
+  display: inline-flex;
+  margin-right: 5px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  color: var(--pd-text);
+  background: none;
+  opacity: 0.75;
+}
+
+.pd-cancel:hover:not(:disabled) {
+  opacity: 1;
+}
+
+@media (prefers-color-scheme: dark) {
+  .pd-cancel path {
+    stroke: black;
+  }
+}
+
+.pd-current {
+  color: var(--pd-secondary);
+}
+
+.pd-stage,
+.pd-progress {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.pd-stage:not(:has([data-compact="true"])) {
+  min-width: 64px;
+}
+
+.pd-stage-label[data-compact="true"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  pointer-events: none;
+}
+
+.pd-ring {
+  overflow: visible;
+  fill: none;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  transform: rotate(-90deg);
+}
+
+.pd-stage-label,
+.pd-percent {
+  font-weight: 550;
+  font-size: 10px;
+  color: var(--pd-secondary);
+  white-space: nowrap;
+}
+
+.pd-percent {
+  width: 32px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.pd-bar {
+  width: 50px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--pd-fill);
+  box-shadow: inset 0 0 0 0.5px var(--pd-separator);
+  overflow: hidden;
+}
+
+.pd-bar-fill {
+  display: block;
+  height: 100%;
+  background: var(--pd-accent);
+  border-radius: inherit;
+}
+
+.pd-done {
+  color: var(--pd-green);
+}
+
+/* AppKit's small spinner. */
+.pd-spinner {
+  position: relative;
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+
+.pd-spinner i {
+  position: absolute;
+  left: 6.25px;
+  top: 0;
+  width: 1.5px;
+  height: 4px;
+  border-radius: 1px;
+  background: var(--pd-secondary);
+  transform-origin: 0.75px 7px;
+  animation: pd-spoke 1s linear infinite;
+}
+
+@keyframes pd-spoke {
+  from { opacity: 1; }
+  to { opacity: 0.15; }
+}
+
+/* ── Empty search ─────────────────────────────────────────────────────── */
+
+.pd-empty {
+  min-height: 200px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 0 20px 19px;
+  text-align: center;
+  color: var(--pd-ink, var(--pd-secondary));
+}
+
+.pd-empty p {
+  margin: 0;
+}
+
+.pd-empty .pd-empty-title {
+  margin-top: 16px;
+}
+
+.pd-empty-title {
+  font-size: 15px;
+  font-weight: 700;
+  max-width: 100%;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.pd-empty-hint {
+  font-size: 15px;
+}
+
+/* ── Command-line rows ────────────────────────────────────────────────── */
+
+.pd-cli:empty {
+  display: none;
+}
+
+.pd-tool {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  min-height: 47px;
+  box-sizing: border-box;
+}
+
+.pd-tool + .pd-tool {
+  border-top: 1px solid var(--pd-separator);
+}
+
+.pd-tool[data-expanded="true"] {
+  background: color-mix(in srgb, var(--pd-accent) 12%, transparent);
+}
+
+.pd-tool-icon {
+  width: 30px;
+  flex: none;
+  display: inline-flex;
+  justify-content: center;
+  color: var(--pd-secondary);
+}
+
+.pd-tool-text {
+  line-height: 13.5px;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  white-space: nowrap;
+}
+
+.pd-tool-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: 10.25px;
+  font-weight: 625;
+  letter-spacing: -0.2px;
+  transform: translateX(-0.5px);
+}
+
+.pd-tool-title svg {
+  flex: none;
+  color: var(--pd-secondary);
+}
+
+.pd-groups-toggle,
+.pd-tools-back {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: inherit;
+  cursor: pointer;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+}
+
+.pd-groups-toggle {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+}
+
+.pd-groups-toggle:hover,
+.pd-tools-back:hover {
+  background: var(--pd-fill);
+}
+
+.pd-tools-page {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 100%;
+  background: color-mix(in srgb, var(--pd-text) 4%, transparent);
+  display: flex;
+  flex-direction: column;
+}
+
+.pd-tools-page[inert] {
+  left: 100%;
+}
+
+.pd-apps[inert] {
+  left: -100%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pd-pages {
+    transition: grid-template-rows 0.22s ease-in-out;
+  }
+
+  .pd-panel:not([inert]) .pd-status-row .pd-button {
+    transition: opacity 0.22s ease-in-out, visibility 0.22s;
+  }
+
+  /* Keep the slide in the same layout pass as the changing grid height.
+     Composited transforms can jump back for one frame in WebKit. */
+  .pd-apps,
+  .pd-tools-page {
+    transition: left 0.22s ease-in-out;
+  }
+}
+
+.pd-tools-back {
+  flex: none;
+  height: 31px;
+  padding-inline: 12px;
+  justify-content: flex-start;
+  gap: 6px;
+  border-bottom: 1px solid var(--pd-separator);
+  font-weight: 600;
+  letter-spacing: -0.15px;
+}
+
+.pd-tools-back svg {
+  color: var(--pd-secondary);
+}
+
+.pd-tools-page ul {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.pd-tools-page .pd-tool {
+  padding-block: 7px;
+  height: 47px;
+  min-height: 0;
+}
+
+.pd-tools-page .pd-tool:first-child {
+  height: 46px;
+}
+
+.pd-tools-page .pd-tool-text {
+  gap: 2px;
+  font-weight: 500;
+  letter-spacing: -0.15px;
+}
+
+.pd-tools-page .pd-tool-text > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pd-tools-page .pd-tool-status {
+  font-weight: 475;
+  letter-spacing: normal;
+}
+
+.pd-group-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  background: color-mix(in srgb, currentColor 15%, Canvas);
+}
+
+.pd-no-tools {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding-inline: 12px;
+  color: var(--pd-secondary);
+}
+
+.pd-no-tools::before {
+  /* Let a wrapped title borrow space from the single-line optical inset. */
+  content: "";
+  flex: 0 1 16px;
+}
+
+.pd-no-tools .pd-empty-title {
+  flex: none;
+  margin: 0;
+}
+
+.pd-tool-status {
+  font-size: 10px;
+  line-height: 13.5px;
+  color: var(--pd-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 475;
+  letter-spacing: -0.1px;
+}
+
+.pd-tool .pd-button {
+  transform: translateY(-0.5px);
+}
+
+/* ── Footer ───────────────────────────────────────────────────────────── */
+
+.pd-footer {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 7.5px 10.5px 7.5px 13.5px;
+}
+
+.pd-checkbox {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10.25px;
+  cursor: pointer;
+  user-select: none;
+  font-weight: 425;
+  letter-spacing: -0.1px;
+}
+
+.pd-checkbox input {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.pd-checkbox-label {
+  position: relative;
+  top: -0.5px;
+}
+
+.pd-checkbox-box {
+  width: 11.5px;
+  height: 11.5px;
+  border-radius: 2.5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--pd-fill);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pd-text) 68%, transparent);
+  color: transparent;
+}
+
+.pd-checkbox input:checked + .pd-checkbox-box {
+  background: var(--pd-accent);
+  box-shadow: none;
+  color: #fff;
+}
+
+.pd-checkbox input:focus-visible + .pd-checkbox-box {
+  outline: 3px solid color-mix(in srgb, var(--pd-accent) 50%, transparent);
+  outline-offset: 1px;
+}
+
+.pd-footer-tools {
+  display: inline-flex;
+  margin-left: auto;
+  gap: 5.5px;
+  color: color-mix(in srgb, var(--pd-text) 72%, transparent);
+}
+
+/* ── Ordering and grouping ───────────────────────────────────────────── */
+
+.pd-sort {
+  position: relative;
+  display: flex;
+  color: var(--pd-secondary);
+}
+
+.pd-sort-menu {
+  --dg-radius: 13px;
+  --dg-filter: blur(7px) saturate(1.9) brightness(1.03);
+  --dg-tint: rgb(255 246 246 / 0.46);
+  --dg-bleed: 16px;
+  box-shadow: 0 6px 16px rgb(0 0 0 / 0.32);
+  position: absolute;
+  z-index: 3;
+  padding: 6.5px 5.5px 4.5px;
+  width: max-content;
+  min-width: 137px;
+  max-width: 240px;
+  color: color-mix(in srgb, var(--pd-text) 86%, transparent);
+}
+
+.pd-sort-menu::after {
+  box-shadow:
+    0 0 0 0.5px rgb(0 0 0 / 0.5),
+    inset 0 1px 1px -0.5px rgb(255 255 255 / 0.45),
+    inset 0 -1px 1px -0.5px rgb(255 255 255 / 0.35);
+}
+
+@media (prefers-color-scheme: dark) {
+  .pd-sort-menu {
+    --dg-filter: blur(6px) saturate(1.45);
+    --dg-tint: rgb(117 108 107 / 0.39);
+  }
+}
+
+.pd-sort-menu [role="group"] {
+  position: relative;
+  z-index: 1;
+}
+
+.pd-sort-menu [role="group"] + [role="group"]::before {
+  content: "";
+  display: block;
+  margin: 4px 10px 7px 24px;
+  height: 1px;
+  background: var(--pd-separator);
+}
+
+.pd-sort-label {
+  color: color-mix(in srgb, var(--pd-text) 25%, transparent);
+  font-size: 11px;
+  line-height: 23px;
+  font-weight: 650;
+  padding-left: 24px;
+}
+
+@media (prefers-contrast: more) {
+  .pd-sort-label {
+    color: var(--pd-text);
+  }
+}
+
+.pd-sort-menu button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 24px;
+  border-radius: 7px;
+  border: 0;
+  color: inherit;
+  background: none;
+  font: inherit;
+  font-weight: 400;
+  text-align: left;
+  padding: 1.75px 10px 2.25px 24px;
+}
+
+.pd-sort-menu button svg {
+  position: absolute;
+  left: 7px;
+  transform: translateY(0.75px) scale(0.96, 1.15) rotate(-7deg);
+}
+
+.pd-sort-menu button:hover,
+.pd-sort-menu button:focus-visible {
+  background: var(--pd-accent);
+  color: #fff;
+  outline: none;
+}
+
+/* ── Runtime card ─────────────────────────────────────────────────────── */
+
+.pd-bubble {
+  position: absolute;
+  z-index: 2;
+  width: min(300px, 100%);
+  animation: pd-pop 0.18s ease-out;
+}
+
+@keyframes pd-pop {
+  from { opacity: 0; transform: scale(0.96); }
+}
+
+.pd-bubble-body {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  gap: 14px;
+  padding: 14px;
+  overflow-wrap: anywhere;
+}
+
+.pd-bubble-body > div {
+  min-width: 0;
+}
+
+.pd-bubble-body svg {
+  flex: none;
+  opacity: 0.78;
+  transform: translate(1px, 1px);
+}
+
+.pd-bubble-body p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.pd-bubble-body .pd-note {
+  font-size: 10px;
+  font-weight: 400;
+  line-height: 15px;
+  color: rgb(0 0 0 / 0.31);
+  margin-top: 5px;
+}
+
+.pd-bubble-body .pd-bubble-title {
+  font-size: 13px;
+  font-weight: 650;
+  margin-bottom: 2.5px;
+  color: color-mix(in srgb, var(--pd-text) 67%, transparent);
+}
+
+.pd-bubble-text {
+  color: color-mix(in srgb, var(--pd-text) 56%, transparent);
+  font-weight: 400;
+  transform: translateY(0.5px);
+}
+
+@media (prefers-color-scheme: dark) {
+  .pd-bubble-body .pd-bubble-title,
+  .pd-bubble-text {
+    color: rgb(255 255 255 / 0.92);
+  }
+
+  .pd-bubble-body .pd-note {
+    color: rgb(255 255 255 / 0.51);
+  }
+}
+@media (scripting: none) {
+  .pd-desktop {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  .pd-menubar,
+  .pd-search {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: Canvas;
+    color: CanvasText;
+  }
+
+  .pd-menubar-item[aria-expanded="true"],
+  .pd-menubar-item:hover {
+    background: var(--pd-fill);
+  }
+}
+
+/* System colors suppress shadows and can turn transparent SVG ink into
+   visible text. Keep both control boundaries and state explicit. */
+@media (forced-colors: active) {
+  .pd-search,
+  .pd-bar,
+  .pd-button:not(:focus-visible) {
+    outline: 1px solid ButtonText;
+  }
+
+  .pd-search:focus-within,
+  .pd-sort-menu button:is(:focus-visible, :hover) {
+    outline: 2px solid Highlight;
+  }
+
+  .pd-search input::-webkit-search-cancel-button {
+    forced-color-adjust: none;
+    background: ButtonText;
+  }
+
+  .pd-checkbox-box {
+    border: 1px solid ButtonText;
+  }
+
+  .pd-checkbox input:not(:checked) + .pd-checkbox-box svg {
+    visibility: hidden;
+  }
+
+  .pd-bar-fill,
+  .pd-spinner i {
+    background: Highlight;
+  }
+
+  .pd-ring circle:first-child {
+    stroke: GrayText;
+  }
+
+  .pd-ring circle:last-child {
+    stroke: Highlight;
+  }
+}
+
+/* ── Narrow screens ───────────────────────────────────────────────────── */
+
+@media (max-width: 30rem) {
+  .pd-desktop {
+    min-height: 0;
+    padding: 32px 8px 12px;
+    border-radius: 12px;
+  }
+
+  .pd-panel {
+    width: auto;
+    max-width: 370px;
+    margin: 0 auto;
+  }
+}
+
+@media (max-width: 26rem) {
+  .pd-status-row {
+    align-items: center;
+    gap: 5px;
+  }
+
+  .pd-status {
+    font-size: 10.5px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .pd-row,
+  .pd-tool {
+    padding-inline: 8px;
+    gap: 6px;
+  }
+
+  .pd-button {
+    font-size: 10.5px;
+  }
+
+  .pd-row-button {
+    min-width: 64px;
+    padding-inline: 7px;
+  }
+
+  .pd-text {
+    padding-right: 0;
+  }
+
+  .pd-text:has(.pd-by-id) .pd-version-line {
+    font-size: 8px;
+  }
+
+  .pd-footer {
+    padding-inline: 9px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pd-bubble {
+    animation: none;
+  }
+
+  .pd-spinner i {
+    animation-play-state: paused;
+  }
+}

@@ -32,3 +32,42 @@ still say the same thing.
 The download button reads the latest release from the GitHub API at build time
 and revalidates hourly; if that call fails it falls back to the releases page, so
 the button always works.
+
+## Interactive menu bar demo
+
+The first figure on the home page uses the local [DuoGlass package](packages/duo-glass/README.md)
+and the HTML controls in `components/demo`. Its starting point is the menu
+bar window in DuoUpdater 0.5.47. Search, sorting, tool groups, update queues
+and progress run in page memory. Reloading resets the demo. System windows,
+settings and Quit are visual references. The download link above the demo
+still points to the real release. With JavaScript disabled the original
+menu bar image appears.
+
+The checked-in snapshot uses the prototype's curated app versions and
+icons from 2026-10-18, with the 0.5.47 window version and translations.
+The ten other tool updates are split into illustrative uv, npm and pnpm
+groups. Recent sorts by vendor date when supplied and uses name order for
+undated entries. This snapshot has no vendor dates. The demo uses
+synthetic bundle identifiers for search, for example `example.duo.bruno`.
+
+A normal `npm run sync` leaves the demo data alone. To refresh it alongside
+release content, first check the release tag and source checkout used for
+the sync. Run `npm run sync -- --demo` on a Mac with the curated apps in
+`scripts/sync-demo.mjs`, the DuoUpdater CLI (0.5.42 or newer), Homebrew
+and the app catalog. Set `DUO_DEMO_IDS` to the path of a private JSON
+file outside the repository. Map each curated name to its expected local
+bundle identifier, for example `{"Bruno":"example.vendor.bruno"}`.
+Review `content/demo-apps.json`, `content/app-strings.json` and
+`public/demo/icons/` before committing. The sync checks the name and requires
+one installation per configured identifier. Only the
+curated apps and aggregate tool counts belong in the site. The refresh counts actionable tools,
+Homebrew formulae and identifiable app-less casks. It skips opaque package
+installers that require the native receipt scan to classify.
+Keep diagnostic captures, private test
+fixtures and local paths out of these files.
+
+For visual checks, use the same app data, wallpaper, viewport, scaling and
+appearance on both sides. Compare the popup, search focus, scrolled list,
+overlapping cards and tool groups separately. Test narrow layouts, long
+names, cancellation, keyboard navigation, the real download action and
+the fallback URL when release lookup fails.
