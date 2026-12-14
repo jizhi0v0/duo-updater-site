@@ -17,9 +17,8 @@
     "thisSite": "Diese Website"
   },
   "hero": {
-    "titleLine1": "Aktualisiere deine Mac-Apps so,",
-    "titleLine2": "wie jede einzelne es erwartet.",
-    "body": "Die meisten Updater setzen auf einen einzigen Mechanismus und schicken jede App dort hindurch. DuoUpdater liest den eigenen Update-Kanal jeder App – ihren Sparkle-Appcast, ihren Eintrag im App Store, ihren Homebrew-Cask, den Release-Feed ihres Anbieters – und nutzt genau diesen."
+    "title": "Mac-Apps über die Menüleiste aktualisieren",
+    "body": "Updates aus dem App Store, von Homebrew und direkt vom Entwickler an einem Ort."
   },
   "download": {
     "button": "Für Mac herunterladen",
@@ -30,53 +29,34 @@
     "copied": "Kopiert"
   },
   "menuBar": {
-    "demo": "Suche nach einer App oder starte ein Update. Diese Demo ändert nichts auf deinem Mac.",
+    "demo": "Probiere die Suche aus oder simuliere ein Update. Auf deinem Mac ändert sich dabei nichts.",
     "alt": "Das Menüleisten-Popover von DuoUpdater mit der Überschrift „89 updates available“ (89 Updates verfügbar), einer Taste „Update All“ und einem Suchfeld. Jede Zeile zeigt die installierte Version, die neue Version, ein kleines Abzeichen dafür, womit die App gebaut ist, und eine Taste „Update“; in der Zeile von Anki geht es von 26.9.2 auf 26.09.3. Eine Infokarte über dem Abzeichen von BetterDisplay lautet: „Native — a native Mac app, built straight on Apple's frameworks, not a cross-platform runtime. Links AppKit and SwiftUI. Built with the macOS 27.0 SDK.“ (eine native Mac-App, direkt auf Apples Frameworks gebaut, mit AppKit und SwiftUI, gebaut mit dem macOS 27.0 SDK). Ganz unten stehen zwei Zeilen: „Homebrew“ mit „9 updates · 3 not checked“ (9 Updates, 3 nicht geprüft) und „Other tools“ (Andere Tools) mit „1 update · 1 held back“ (1 Update, 1 zurückgehalten).",
-    "caption1": "Jede Zeile zeigt, von welcher auf welche Version es geht, und die Taste sagt, was tatsächlich passiert: <strong>Aktualisieren</strong> installiert; <strong>Neu starten</strong> heißt, die App ist auf der Festplatte bereits aktualisiert und nur die laufende Instanz ist veraltet. Ein grüner Punkt markiert eine App, die gerade läuft – so weißt du schon vor dem Klicken, ob gleich etwas beendet und wieder geöffnet wird.",
-    "caption2": "Das Abzeichen neben einem Namen zeigt, womit die App gebaut ist – Electron, Qt, Chromium, eine mitgelieferte JVM, Flutter, Tauri, Catalyst oder eine iPhone-App, die auf Apple Silicon läuft –, und wenn du den Zeiger darauf bewegst, nennt es die Laufzeitumgebung und ihre Version. Jede Angabe stammt aus etwas, das der Paketierer tatsächlich mitgeliefert hat, nie aus dem Namen der App oder ihrem Anbieter; ein Bundle, das es nicht verrät, bleibt deshalb ohne Abzeichen, statt dass geraten wird."
+    "caption": "Vergleiche Versionen und wähle aus, welche Apps du aktualisieren möchtest."
   },
-  "differently": {
-    "title": "Was DuoUpdater anders macht",
-    "handsOver": {
-      "title": "Es überlässt die Arbeit, statt dagegenzuhalten",
-      "body": "Bringt eine App ihren eigenen Updater mit, erledigt dieser die Arbeit. Lässt sich etwas nicht sicher durchführen, sagt die Zeile das, statt zu raten."
-    },
-    "neverForceQuits": {
-      "title": "Es nutzt nie „Sofort beenden“",
-      "body": "Beendet wird ganz regulär – deine App zeigt ihre eigenen Abfragen zum Sichern und kann das Beenden ablehnen. Eine App, die ablehnt, behält stattdessen die Taste „Neu starten“."
-    },
-    "checksSigner": {
-      "title": "Es prüft, wer den Download signiert hat",
-      "body": "EdDSA, wo die App einen Schlüssel veröffentlicht, dann Developer-ID-Signatur, Team ID, Bundle-ID und Architektur, die alle zu der App passen müssen, die ersetzt wird – dazu ein Backup, auf das du zurücksetzen kannst."
-    },
-    "language": {
-      "title": "Es spricht deine Sprache",
-      "body": "{languages}. Eine Spracheinstellung gibt es nicht – die App übernimmt, was in macOS bereits eingestellt ist."
-    },
-    "noServer": {
-      "title": "Es weiß nicht, wer du bist",
-      "body": "Keine Telemetrie und kein Analyse-SDK. Prüfungen für deine Apps gehen direkt an den jeweiligen Anbieter. DuoUpdaters eigener Update-Feed zählt grob, wie viele Installationen pro Tag nachfragen, und speichert nichts, was dich identifiziert."
-    }
+  "features": {
+    "channels": "Nutzt den Updatekanal jeder App",
+    "signatures": "Prüft Signaturen vor der Installation",
+    "quit": "Erzwingt nie das Beenden von Apps"
   },
   "workbench": {
     "alt": "Das Arbeitsfenster: eine Seitenleiste mit allen gescannten Apps und die Versionshinweise der ausgewählten App als nativer Text – Versionsüberschrift, Datum und ein Aufzählungspunkt pro Änderung.",
-    "caption": "Im Fenster siehst du alles, was gescannt wurde, und die Versionshinweise zur jeweiligen Auswahl. Wo ein Anbieter seine Hinweise in einer Form veröffentlicht, die sich auszuwerten lohnt, werden sie aufgeschlüsselt und als nativer Text dargestellt statt als eingebettete Webseite."
+    "caption": "Wähle eine App, um die Änderungen pro Version zu sehen."
   },
   "cli": {
     "alt": "Der Tab CLI der Werkbank: eine Seitenleiste, die Kommandozeilen-Tools danach gruppiert, wie sie installiert wurden — Homebrew, npm unter nvm und fnm, Claude Code, bub, fx, uv, Junie, Rust und Codex —, jeweils mit Pfad und Version. Ausgewählt ist Claude Code: installiert vom nativen Installer, Version 2.1.295 passend zum Release-Manifest von Anthropic, signiert von Anthropic, auf dem Kanal latest und aktuell, daneben seine Release Notes nach Version.",
-    "caption": "Der Tab CLI macht dasselbe für Kommandozeilen-Tools: wo jedes installiert ist, was es installiert hat, wer es signiert hat, welchem Kanal es folgt und seine Release Notes."
+    "caption": "Prüfe die Quelle und die installierte Version jedes Kommandozeilentools."
   },
   "releaseLog": {
     "alt": "Die Zeitleiste „Release Log“ (Release-Protokoll): Releases nach Tag gruppiert, jeweils mit App, Version, Quelle und entweder einer genauen Veröffentlichungszeit oder einem ungefähren Zeitfenster.",
-    "caption": "Jede Version, die DuoUpdater sieht, wird festgehalten – so entsteht mit der Zeit ein Protokoll darüber, wann die Software, die du nutzt, tatsächlich erscheint. Eine Veröffentlichungszeit gilt nur dann als exakt, wenn der eigene Feed des Anbieters sie mit Zeitstempel angibt; alles andere wird als Zeitfenster mit ≈ angezeigt, denn mehr wissen wir ehrlicherweise nicht."
+    "caption": "Sieh dir den Versionsverlauf jeder App auf der Zeitleiste an."
   },
   "settings": {
     "alt": "Die allgemeinen Einstellungen von DuoUpdater („General“), daneben eine Seitenleiste mit „Backups“, „Folders“, „Updates“, „GitHub“, „Alcove“, „Xcode“, „Ignored“ und „Diagnostics“: beim Anmelden starten, Prüfintervall, Dock-Symbol ausblenden, anzeigen, womit jede App gebaut ist, Benachrichtigungen, automatischer Neustart, wie viele Apps gleichzeitig geprüft werden, sowie der Installationsweg für Updates aus dem App Store, selbstaktualisierende Apps, Apps ohne Entwicklersignatur und TestFlight-Betas.",
-    "caption": "Bei den meisten Einstellungen geht es darum, wie viel Eigenständigkeit du DuoUpdater lässt – ob es Apps für dich neu startet, ob es ein Backup zum Zurücksetzen aufbewahrt und welchen Weg es für die beiden heiklen Fälle wählt: Apps aus dem Mac App Store und Apps, die ihren eigenen Updater mitbringen."
+    "caption": "Entscheide, ob Apps automatisch neu starten und Backups erhalten bleiben sollen."
   },
   "xcode": {
     "alt": "Die Xcode-Seite der Einstellungen von DuoUpdater: bei Apple Developer „Signed in“ (angemeldet), mit der Option, die Sitzung im Hintergrund zu erneuern. Darunter die Liste „Download Xcode“ (Xcode laden) mit den Tabs „Betas & RCs“ und „Releases“, Quelle Apple und xcodereleases.com, mit den Builds von Xcode 27 von 27.2 beta 2 bis 27.0 beta 4, jeweils mit Datum und der benötigten macOS-Version. Die meisten haben eine Taste „Install“ (Installieren); die beiden bereits installierten, als Xcode-beta.app und Xcode.app, bieten „Open“ (Öffnen) und „Download Only (.xip)“ (Nur laden).",
-    "caption": "Betas und Release Candidates von Xcode gibt es nicht im App Store, und Apple gibt sie nur an angemeldete Entwickler-Accounts heraus. Melde dich einmal unter Einstellungen → Xcode an, und eine neue Beta lässt sich wie jede andere Zeile mit einem Klick aktualisieren. Dieselbe Seite listet jeden Build, den Apple und xcodereleases.com kennen: „Installieren“ legt die gewählte Version als eigene Kopie in den Programme-Ordner, neben jedes Xcode, das schon da ist, und nichts Installiertes wird ersetzt; „Nur laden“ speichert stattdessen nur die .xip."
+    "caption": "Installiere Betaversionen von Xcode neben deiner aktuellen Version."
   },
   "notFound": {
     "title": "Seite nicht gefunden",

@@ -300,6 +300,8 @@ pre code {
   letter-spacing: -0.03em;
   margin: 0 0 1rem;
   text-wrap: balance;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 
 .hero > p {
@@ -441,22 +443,11 @@ pre code {
   color: var(--text-muted);
   font-size: 0.9375rem;
   text-align: center;
-  /* Centred prose with no break control strands the last word on its own line,
-     which reads as a mistake rather than a line break. `balance` evens the lines
-     out instead; these captions are 3-5 lines, inside the ~6-line ceiling
-     browsers impose on it. */
   text-wrap: balance;
 }
 
-/* A caption long enough to need two paragraphs is also long enough to blow past
-   the balance ceiling above, so it is split rather than merged. Balance is
-   inherited, so each paragraph gets it separately. */
-.shot figcaption p {
-  margin: 0 0 0.75rem;
-}
-
-.shot figcaption p:last-child {
-  margin-bottom: 0;
+.menu-bar-shot {
+  margin-bottom: 2rem;
 }
 
 .shot .demo-caption {
@@ -464,12 +455,14 @@ pre code {
   color: var(--text);
 }
 
+.menu-bar-shot .shot-caption,
 .menu-bar-shot > .shot-narrow {
   display: none;
 }
 
 /* Landscape phones can exceed the width limit, so also check their height. */
 @media (max-width: 36rem), (pointer: coarse) and (max-height: 36rem), (scripting: none) {
+  .menu-bar-shot .shot-caption,
   .menu-bar-shot > .shot-narrow {
     display: block;
   }
@@ -487,29 +480,35 @@ pre code {
   scroll-margin-top: var(--anchor-top);
 }
 
-.section-title {
-  font-size: 1.375rem;
-  letter-spacing: -0.02em;
-  margin: 0 0 2rem;
-}
-
 .points {
-  display: grid;
-  gap: 1.5rem;
-  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
-  margin-bottom: 4.5rem;
-}
-
-.point h3 {
-  font-size: 1rem;
-  margin: 0 0 0.4rem;
-}
-
-.point p {
-  margin: 0;
-  color: var(--text-muted);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.875rem 2rem;
+  margin: 0 auto 4.5rem;
+  padding: 0;
+  list-style: none;
   font-size: 0.9375rem;
+}
+
+.points li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
   text-wrap: pretty;
+}
+
+.points svg {
+  flex: none;
+  margin-top: calc((1lh - 18px) / 2);
+  color: var(--accent);
+}
+
+@media (max-width: 48rem) {
+  .points {
+    flex-direction: column;
+    width: fit-content;
+  }
 }
 
 /* ---------- prose ---------- */

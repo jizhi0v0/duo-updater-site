@@ -1,5 +1,6 @@
 import Image from "next/image";
 
+import { Check } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
 import DownloadButton from "@/components/DownloadButton";
@@ -21,47 +22,15 @@ import releaseLogShot from "@/public/screenshots/release-log-timeline.png";
 import settingsShot from "@/public/screenshots/settings.png";
 import xcodeShot from "@/public/screenshots/xcode.png";
 
-// The languages the app itself ships in. It follows the app's releases, not
-// this site's translations: until the release that added it, pt-BR, tr and
-// zh-Hant, the app had seven and this page said so. Each is written in its own
-// language, so the sentence stays true on every page.
-const APP_LANGUAGES = [
-  "English",
-  "简体中文",
-  "繁體中文",
-  "日本語",
-  "Deutsch",
-  "Español",
-  "Français",
-  "Italiano",
-  "Português (Brasil)",
-  "Русский",
-  "Türkçe",
-];
-
 export default async function HomePage({ locale }: { locale: LocaleID }) {
   const [release, translate] = await Promise.all([
     fetchLatestRelease(),
     getTranslations({ locale }),
   ]);
   // Every string on the page goes through the CJK line-break fixes.
-  const t = Object.assign(
-    (key: Parameters<typeof translate>[0], values?: Parameters<typeof translate>[1]) =>
-      typeset(locale, translate(key, values)),
-    { rich: translate.rich },
-  );
+  const t = (key: Parameters<typeof translate>[0]) => typeset(locale, translate(key));
   const isEnglish = locale === "en";
   const pageURL = isEnglish ? SITE.url : `${SITE.url}${localizedPath(locale, "/")}`;
-  // en-GB for English: the page's own copy has no serial comma.
-  const appLanguages = new Intl.ListFormat(isEnglish ? "en-GB" : localeInfo(locale).tag, {
-    type: "conjunction",
-  })
-    .formatToParts(APP_LANGUAGES)
-    // Chinese joins the last two with 和 and no spaces, which runs it into the
-    // Latin names on either side ("Français和Русский"). Chinese text puts a
-    // space between CJK and Latin words, so the page does here too.
-    .map((part) => (part.type === "literal" && part.value === "和" ? " 和 " : part.value))
-    .join("");
 
   // Structured data for the one thing this page is about: a downloadable macOS
   // application. Version and download URL are read from the same release fetch
@@ -110,11 +79,7 @@ export default async function HomePage({ locale }: { locale: LocaleID }) {
         />
       )}
       <section className="hero">
-        <h1>
-          {t("hero.titleLine1")}
-          <br />
-          {t("hero.titleLine2")}
-        </h1>
+        <h1>{t("hero.title")}</h1>
         <p>{t("hero.body")}</p>
         <DownloadButton locale={locale} />
       </section>
@@ -132,37 +97,20 @@ export default async function HomePage({ locale }: { locale: LocaleID }) {
           strings={demoStrings(locale)}
           languageTag={localeInfo(locale).tag}
         />
-        {/* Two paragraphs rather than one long caption: `text-wrap: balance`
-            stops applying past a browser-imposed line ceiling (see the rule in
-            globals.css), and a merged caption would sail past it. */}
         <figcaption>
-          <p className="demo-caption">{t("menuBar.demo")}</p>
-          <p>{t.rich("menuBar.caption1", { strong: (chunks) => <strong>{chunks}</strong> })}</p>
-          <p>{t("menuBar.caption2")}</p>
+          <span className="demo-caption">{t("menuBar.demo")}</span>
+          <span className="shot-caption">{t("menuBar.caption")}</span>
         </figcaption>
       </figure>
 
-      <h2 className="section-title">{t("differently.title")}</h2>
-      <div className="points">
-        {[
-          { title: t("differently.handsOver.title"), body: t("differently.handsOver.body") },
-          {
-            title: t("differently.neverForceQuits.title"),
-            body: t("differently.neverForceQuits.body"),
-          },
-          { title: t("differently.checksSigner.title"), body: t("differently.checksSigner.body") },
-          {
-            title: t("differently.language.title"),
-            body: t("differently.language.body", { languages: appLanguages }),
-          },
-          { title: t("differently.noServer.title"), body: t("differently.noServer.body") },
-        ].map((point) => (
-          <div className="point" key={point.title}>
-            <h3>{point.title}</h3>
-            <p>{point.body}</p>
-          </div>
+      <ul className="points" role="list">
+        {[t("features.channels"), t("features.signatures"), t("features.quit")].map((point) => (
+          <li key={point}>
+            <Check aria-hidden="true" size={18} />
+            {point}
+          </li>
         ))}
-      </div>
+      </ul>
 
       <figure className="shot">
         <Image
