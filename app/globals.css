@@ -5,6 +5,7 @@
   --text: #1a1a19;
   --text-muted: #6b6b66;
   --text-faint: #93938c;
+  --selection-bg: rgb(128 188 254 / 0.6);
   --border: #e3e3df;
   --border-strong: #d2d2cc;
   --accent: #b8552b;
@@ -73,6 +74,7 @@
     --text: #ececea;
     --text-muted: #a0a09a;
     --text-faint: #74746e;
+    --selection-bg: rgb(24 90 158 / 0.92);
     --border: #2c2c29;
     --border-strong: #3d3d39;
     --accent: #e08a5c;
@@ -99,6 +101,14 @@ body {
   font-size: 16px;
   line-height: 1.65;
   -webkit-font-smoothing: antialiased;
+}
+
+@media (forced-colors: none) {
+  ::selection {
+    color: var(--text);
+    background-color: var(--selection-bg);
+    text-decoration-color: currentColor;
+  }
 }
 
 a {
