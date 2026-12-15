@@ -3,6 +3,7 @@ import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 
+import HomeScrollPosition from "@/components/HomeScrollPosition";
 import SiteChrome from "@/components/SiteChrome";
 import { localeInfo, localizedPath } from "@/i18n/locales";
 import { routing } from "@/i18n/routing";
@@ -64,6 +65,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
         <NextIntlClientProvider messages={null}>
           <SiteChrome locale={locale}>{children}</SiteChrome>
         </NextIntlClientProvider>
+        <HomeScrollPosition />
       </body>
     </html>
   );

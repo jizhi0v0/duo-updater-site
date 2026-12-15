@@ -2,7 +2,7 @@
 
 import Image, { type StaticImageData } from "next/image";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
+import { useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import type { KeyboardEvent, MouseEvent } from "react";
 
 import "./gallery.css";
@@ -79,7 +79,7 @@ export default function ScreenshotGallery({ shots, labels }: Props) {
     else el.scrollTo({ left: step * active, behavior: "instant" });
   });
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!CSS.supports("width", "1cqw") || !CSS.supports("selector(:has(*))")) return;
     if (!dialog.current?.showModal) return;
     resize();
