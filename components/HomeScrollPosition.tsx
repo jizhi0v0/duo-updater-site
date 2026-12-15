@@ -13,11 +13,12 @@ const homeScroll = `
   // A second reload can interrupt the response before it is tall enough
   // to show the saved position. Keep that destination until it is visible.
   let pendingY;
+  let pendingFragment = false;
   const position = () => pendingY ?? Math.max(0, window.scrollY);
 
   // Next.js can change routes without replacing the document.
   function savePosition() {
-    if (!isHome()) return;
+    if (!isHome() || pendingFragment) return;
     const y = position();
     if (y !== history.state?.homeScrollY) {
       history.replaceState({ ...history.state, homeScrollY: y }, "");
@@ -29,7 +30,7 @@ const homeScroll = `
   // unload event. Updating the Navigation API entry keeps the reload in flight.
   const nav = window.navigation;
   function saveReload(event) {
-    if (event.navigationType !== "reload" || !isHome()) return;
+    if (event.navigationType !== "reload" || !isHome() || pendingFragment) return;
     nav.updateCurrentEntry({
       state: { ...nav.currentEntry.getState(), homeReloadY: position() },
     });
@@ -42,26 +43,24 @@ const homeScroll = `
   window.addEventListener("beforeunload", savePosition);
   window.addEventListener("scrollend", savePosition);
   window.addEventListener("load", () => {
-    nav?.removeEventListener("navigate", saveReload);
     window.removeEventListener("beforeunload", savePosition);
-    if (isHome() && Number.isFinite(history.state?.homeScrollY)) {
-      const { homeScrollY, ...state } = history.state;
-      history.replaceState(state, "");
-    }
+    // A fragment can settle before load with no subsequent scroll event.
+    if (location.hash === "#screenshots") savePosition();
   });
 
   if (!isHome()) return;
   const type = performance.getEntriesByType("navigation")[0]?.type;
-  const fragment = type === "navigate" && location.hash === "#screenshots";
+  if (type !== "navigate" && type !== "reload") return;
   if (type === "reload") {
     const { homeReloadY, ...state } = nav?.currentEntry?.getState() ?? {};
     if (Number.isFinite(homeReloadY)) nav.updateCurrentEntry({ state });
     pendingY = homeReloadY ?? history.state?.homeScrollY;
-    if (location.hash) {
+    if (location.hash && Number.isFinite(pendingY)) {
       history.replaceState(history.state, "", location.pathname + location.search);
     }
   }
-  if (!fragment && !Number.isFinite(pendingY)) return;
+  pendingFragment = location.hash === "#screenshots" && !Number.isFinite(pendingY);
+  if (!pendingFragment && !Number.isFinite(pendingY)) return;
 
   // A partial response can otherwise show the top before the gallery or
   // enough document height exists. Never wait for images or hydration.
@@ -70,14 +69,18 @@ const homeScroll = `
     document.removeEventListener("home-markup-ready", positionPage);
     document.removeEventListener("DOMContentLoaded", positionPage);
     pendingY = undefined;
+    pendingFragment = false;
     body.removeAttribute("data-positioning");
   }
   function positionPage() {
-    if (fragment) document.getElementById("screenshots")?.scrollIntoView({ block: "start", behavior: "instant" });
-    else window.scrollTo(0, pendingY);
+    if (pendingFragment) {
+      document.getElementById("screenshots")?.scrollIntoView({ block: "start", behavior: "instant" });
+    } else {
+      window.scrollTo(0, pendingY);
+    }
     clearPosition();
   }
-  if (fragment || pendingY > 0) {
+  if (pendingFragment || pendingY > 0) {
     body.setAttribute("data-positioning", "");
     document.addEventListener("home-markup-ready", positionPage);
     document.addEventListener("DOMContentLoaded", positionPage);
@@ -94,15 +97,23 @@ const homeScroll = `
     // Next.js mirrors router state with replaceState during hydration.
     if (released) return;
     if (event?.navigationType === "replace" && event.destination.url === location.href) return;
-    if (event?.destination?.sameDocument) clearPosition();
+    if (event?.destination?.sameDocument || event?.type === "hashchange" || event?.type === "popstate") {
+      clearPosition();
+    }
     released = true;
     history.scrollRestoration = "auto";
     nav?.removeEventListener("navigate", resume);
+    window.removeEventListener("hashchange", resume);
+    window.removeEventListener("popstate", resume);
     window.removeEventListener("beforeunload", resume);
     window.removeEventListener("pagehide", resume);
   }
   // Release the current entry before client navigation or a background exit.
-  nav?.addEventListener("navigate", resume);
+  if (nav) nav.addEventListener("navigate", resume);
+  else {
+    window.addEventListener("hashchange", resume);
+    window.addEventListener("popstate", resume);
+  }
   window.addEventListener("beforeunload", resume);
   window.addEventListener("pagehide", resume);
   window.addEventListener("pageshow", () => requestAnimationFrame(resume), { once: true });
