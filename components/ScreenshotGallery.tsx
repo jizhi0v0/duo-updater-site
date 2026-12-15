@@ -152,15 +152,24 @@ export default function ScreenshotGallery({ shots, labels }: Props) {
     const el = track.current!;
     const index = selectedIndex() + delta;
     if (index < 0 || index >= shots.length) return;
-    pending.current = index;
+    const left = slideDistance(el) * index;
+    // Reversing an unfinished move can land here without a scroll event.
+    pending.current = Math.abs(el.scrollLeft - left) > 1 ? index : null;
     setActive(index);
     if (el.contains(document.activeElement)) focusShot(index);
-    el.scrollTo({ left: slideDistance(el) * index });
+    el.scrollTo({ left });
   }
 
   function onKeyDown(event: ReactKeyboardEvent) {
-    // A keyboard user can take over after tapping to open or close.
-    if (event.key === "Tab") setPointerFocus(false);
+    if (event.key === "Tab") {
+      setPointerFocus(false);
+      // Native tab navigation would scroll the previous tab stop into view.
+      if (!opened && stride.current) {
+        const index = selectedIndex();
+        if (index !== active) flushSync(() => setActive(index));
+      }
+      return;
+    }
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
     setPointerFocus(false);
@@ -263,6 +272,10 @@ function Viewer({ shots, labels, index, onSelect, onClose }: Props & {
   const point = useRef({ x: 0.5, y: 0.5 });
   const [original, setOriginal] = useState(false);
 
+  function focusZoom(next: number) {
+    strip.current!.children[next].querySelector("button")!.focus({ preventScroll: true });
+  }
+
   function select(next: number) {
     if (next === index) return;
     const el = strip.current!;
@@ -270,9 +283,7 @@ function Viewer({ shots, labels, index, onSelect, onClose }: Props & {
     // At a slide boundary, commit the new zoom target before moving focus
     // or accepting a tap in the same frame as the scroll event.
     flushSync(() => onSelect(next));
-    if (focused) {
-      el.children[next].querySelector("button")!.focus({ preventScroll: true });
-    }
+    if (focused) focusZoom(next);
   }
 
   function visibleIndex() {
@@ -288,14 +299,19 @@ function Viewer({ shots, labels, index, onSelect, onClose }: Props & {
   });
 
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
+    if (event.key === "Tab") {
+      select(visibleIndex());
+      return;
+    }
     if (original || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
     event.preventDefault();
-    const next = visibleIndex() + (event.key === "ArrowLeft" ? -1 : 1);
-    if (next < 0 || next >= shots.length) return;
+    const target = visibleIndex() + (event.key === "ArrowLeft" ? -1 : 1);
+    const next = Math.max(0, Math.min(target, shots.length - 1));
     const el = strip.current!;
     el.scrollTo({ left: slideDistance(el) * next, behavior: "instant" });
     select(next);
+    if (event.target === event.currentTarget) focusZoom(next);
   });
 
   const onCancel = useEffectEvent((event: Event) => {

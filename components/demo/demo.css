@@ -69,9 +69,16 @@
   background: var(--bg);
 }
 
-/* If the client bundle never starts, reveal the server-rendered preview. */
-.pd-boot[data-phase="pending"] {
+/* Keep the fallback deadline on the figure. Hiding the desktop during
+   rotation would otherwise restart the timer when it becomes visible. */
+.menu-bar-shot:has(.pd-boot[data-phase="pending"]) {
   animation: pd-boot-fallback 0s 4s forwards;
+  animation-play-state: var(--pd-boot-timer, running);
+}
+
+.pd-boot[data-phase="pending"] {
+  visibility: var(--pd-boot-visibility, visible);
+  opacity: var(--pd-boot-opacity, 1);
 }
 
 /* Reserve the caption, but only invite interaction once it is available. */
@@ -80,7 +87,8 @@
 }
 
 @keyframes pd-boot-fallback {
-  to { visibility: hidden; opacity: 0; }
+  from { --pd-boot-visibility: visible; --pd-boot-opacity: 1; }
+  to { --pd-boot-visibility: hidden; --pd-boot-opacity: 0; }
 }
 
 .pd-boot-screen {

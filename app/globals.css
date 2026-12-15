@@ -472,6 +472,8 @@ pre code {
 
 /* Landscape phones can exceed the width limit, so also check their height. */
 @media (max-width: 36rem), (pointer: coarse) and (max-height: 36rem), (scripting: none) {
+  .menu-bar-shot { --pd-boot-timer: paused; }
+
   .menu-bar-shot .shot-caption,
   .menu-bar-shot > .shot-narrow {
     display: block;
