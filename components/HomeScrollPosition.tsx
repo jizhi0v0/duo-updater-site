@@ -10,21 +10,35 @@ const homeScroll = `
   const isHome = () => homes.includes(location.pathname) &&
     (!location.hash || location.hash === "#screenshots");
 
+  const position = () => Math.max(0, window.scrollY);
+
   // Next.js can change routes without replacing the document.
   function savePosition() {
     if (!isHome()) return;
-    const y = Math.max(0, window.scrollY);
+    const y = position();
     if (y !== history.state?.homeScrollY) {
       history.replaceState({ ...history.state, homeScrollY: y }, "");
     }
   }
   window.addEventListener("pagehide", savePosition);
 
+  // During an unfinished scroll, iOS can reload before scrollend or either
+  // unload event. Updating the Navigation API entry keeps the reload in flight.
+  const nav = window.navigation;
+  function saveReload(event) {
+    if (event.navigationType !== "reload" || !isHome()) return;
+    nav.updateCurrentEntry({
+      state: { ...nav.currentEntry.getState(), homeReloadY: position() },
+    });
+  }
+  nav?.addEventListener("navigate", saveReload);
+
   // An interrupted load can skip pagehide, and Mobile Safari can skip
   // beforeunload as well. Keep the last settled position until load.
   window.addEventListener("beforeunload", savePosition);
   window.addEventListener("scrollend", savePosition);
   window.addEventListener("load", () => {
+    nav?.removeEventListener("navigate", saveReload);
     window.removeEventListener("beforeunload", savePosition);
     window.removeEventListener("scrollend", savePosition);
     if (isHome() && Number.isFinite(history.state?.homeScrollY)) {
@@ -35,12 +49,15 @@ const homeScroll = `
 
   if (!isHome() || performance.getEntriesByType("navigation")[0]?.type !== "reload") return;
 
+  const { homeReloadY, ...state } = nav?.currentEntry?.getState() ?? {};
+  if (Number.isFinite(homeReloadY)) nav.updateCurrentEntry({ state });
+  const y = homeReloadY ?? history.state?.homeScrollY;
+
   // WebKit otherwise follows the original gallery link again on reload,
   // even after scrolling back to the top.
   if (location.hash) {
     history.replaceState(history.state, "", location.pathname + location.search);
   }
-  const y = history.state?.homeScrollY;
   if (!Number.isFinite(y)) return;
   window.scrollTo(0, y);
 
