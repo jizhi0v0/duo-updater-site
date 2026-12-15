@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36">
+  <defs>
+    <linearGradient id="back" x2=".7" y2=".9">
+      <stop stop-color="#ba9aff"/>
+      <stop offset=".85" stop-color="#4936dc"/>
+    </linearGradient>
+    <linearGradient id="glass" x2="1" y2=".6">
+      <stop stop-color="#fafaff" stop-opacity=".55"/>
+      <stop offset=".65" stop-color="#56acff" stop-opacity=".85"/>
+      <stop offset="1" stop-color="#4066fc"/>
+    </linearGradient>
+  </defs>
+  <g transform="rotate(14 18 18)">
+    <rect x="3" y="5" width="22" height="26" rx="8" fill="url(#back)"/>
+    <rect x="12" y="6" width="21" height="25" rx="7.5" fill="url(#glass)" stroke="white" stroke-opacity=".6"/>
+  </g>
+</svg>

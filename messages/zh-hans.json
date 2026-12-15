@@ -29,6 +29,7 @@
     "copied": "已复制"
   },
   "menuBar": {
+    "playground": "打开 Playground",
     "demo": "试试搜索或模拟更新，演示不会改动你的 Mac。",
     "alt": "DuoUpdater 的菜单栏弹出窗口，标题为“89 updates available”（有 89 个可用更新），带一个“Update All”（全部更新）按钮和一个搜索框。每一行显示已安装版本、新版本、一个标明应用用什么技术构建的小徽章，以及一个“Update”（更新）按钮；Anki 那一行是从 26.9.2 到 26.09.3。指针悬停在 BetterDisplay 的徽章上时弹出的卡片写着：“Native — a native Mac app, built straight on Apple's frameworks, not a cross-platform runtime. Links AppKit and SwiftUI. Built with the macOS 27.0 SDK.”（原生：直接基于 Apple 框架构建的原生 Mac 应用，不是跨平台运行时；链接了 AppKit 和 SwiftUI；用 macOS 27.0 SDK 构建。）底部有两行：“Homebrew”显示“9 updates · 3 not checked”（9 个更新，3 个未检查）；“Other tools”（其他工具）显示“1 update · 1 held back”（1 个更新，1 个暂缓）。",
     "caption": "对比新旧版本，选择要更新的应用。"

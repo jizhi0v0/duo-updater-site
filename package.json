@@ -6,10 +6,11 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "sync": "node scripts/sync-content.mjs"
+    "sync": "node scripts/sync-content.mjs",
+    "sync:playground": "node scripts/sync-playground.mjs"
   },
   "dependencies": {
-    "@duoupdater/glass": "file:packages/duo-glass",
+    "@duoupdater/glass": "file:vendor/duoupdater-glass-0.1.0.tgz",
     "@vercel/analytics": "^2.0.1",
     "@vercel/speed-insights": "^2.0.0",
     "lucide-react": "^1.59.0",

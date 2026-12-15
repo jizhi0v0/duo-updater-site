@@ -9,14 +9,8 @@
   --pd-separator: rgb(0 0 0 / 0.1);
   --pd-fill: rgb(0 0 0 / 0.05);
   --pd-accent: #007aff;
-  --pd-focus: rgb(18 105 244 / 0.57);
   --pd-gold: #e6b500;
   --pd-green: #34c759;
-  --pd-rim: rgb(255 255 255 / 0.22);
-  --pd-search-filter: blur(4px) brightness(0.93) saturate(2.1);
-  --pd-search-edge: 0 0 0 0.5px rgb(0 0 0 / 0.12);
-  --pd-search-tint: rgb(249 254 255 / 0.39);
-  --pd-search-glow: rgb(255 255 255 / 0.12);
 
   position: relative;
   box-sizing: border-box;
@@ -45,7 +39,6 @@
     color-scheme: dark;
     background-color: #102033;
     background-image: url("/demo/golden-gate-night.avif");
-    --pd-focus: rgb(33 169 252 / 0.58);
     --pd-text: #fff;
     --pd-secondary: rgb(255 255 255 / 0.6);
     --pd-tertiary: rgb(255 255 255 / 0.25);
@@ -53,11 +46,6 @@
     --pd-fill: rgb(255 255 255 / 0.08);
     --pd-green: #30d158;
     --pd-gold: #fff17c;
-    --pd-rim: rgb(255 255 255 / 0.16);
-    --pd-search-filter: blur(6px) contrast(0.825) brightness(1.01) saturate(1.61);
-    --pd-search-edge: inset 0 0 0 0.5px rgb(255 255 255 / 0.18);
-    --pd-search-tint: rgb(238 240 255 / 0.215);
-    --pd-search-glow: rgb(255 255 255 / 0.22);
   }
 }
 
@@ -228,38 +216,18 @@
 }
 
 .pd-content {
-  position: relative;
   display: flex;
   flex-direction: column;
 }
 
 /* Cool reflection from the top of the desktop, fading into the base tint. */
 @media (prefers-color-scheme: light) {
-  .pd-panel > .dg-diffusion {
-    background:
-      linear-gradient(rgb(0 187 255 / 0.03) var(--dg-bleed), transparent calc(var(--dg-bleed) + 180px)),
-      var(--dg-tint);
+  .pd-panel {
+    --dg-sheen: rgb(0 187 255 / 0.03);
   }
 }
 
-/* WebKit isolates the positioned content above the filtered layers, which
-   turns blended labels gray. Keep the content in normal flow there and put
-   the glass at the back of the panel's own stacking context. */
 @supports (-webkit-backdrop-filter: blur(1px)) {
-  .pd-panel {
-    z-index: 0;
-  }
-
-  .pd-panel::before,
-  .pd-panel > .dg-diffusion,
-  .pd-panel > .dg-highlights {
-    z-index: -1;
-  }
-
-  .pd-content {
-    position: static;
-  }
-
   /* WebKit places the caption baselines one Retina pixel lower. */
   .pd-show-failed > span {
     position: relative;
@@ -276,46 +244,16 @@
   }
 }
 
-/* Keep this content in the glass's stacking context. Secondary labels in
-   the native panel subtract ~102 from each channel or add ~77 in dark mode.
-   The light material's tint keeps all three channels above 102. */
-@media (forced-colors: none) and (prefers-contrast: no-preference) {
-  @supports (mix-blend-mode: plus-lighter) {
-    .pd-desktop {
-      --pd-ink: #666;
-      --pd-symbol-ink: #808080;
-      --pd-blend: difference;
-    }
+.pd-desktop :is(.pd-footer-tools, .pd-header-tools) svg {
+  color: var(--dg-symbol-ink, currentColor);
+  mix-blend-mode: var(--dg-blend, normal);
+}
 
-    @media (prefers-color-scheme: dark) {
-      .pd-desktop {
-        --pd-ink: rgb(255 255 255 / 0.3);
-        --pd-symbol-ink: rgb(255 255 255 / 0.49);
-        --pd-blend: plus-lighter;
-      }
-    }
-
-    /* Engines without this media feature also reject its negation. */
-    @media (prefers-reduced-transparency: reduce) {
-      .pd-desktop {
-        --pd-ink: var(--pd-secondary);
-        --pd-symbol-ink: currentColor;
-        --pd-blend: normal;
-      }
-    }
-
-    .pd-desktop :is(.pd-footer-tools, .pd-header-tools) svg {
-      color: var(--pd-symbol-ink);
-      mix-blend-mode: var(--pd-blend);
-    }
-
-    /* Empty pages and their icons share a single vibrancy treatment. */
-    .pd-desktop :is(.pd-self span, .pd-status, .pd-cli .pd-tool-status, .pd-cli .pd-tool-icon,
-      .pd-apps:has(> .pd-empty), .pd-show-failed > span > span:last-of-type) {
-      color: var(--pd-ink);
-      mix-blend-mode: var(--pd-blend);
-    }
-  }
+/* Empty pages and their icons share a single vibrancy treatment. */
+.pd-desktop :is(.pd-self span, .pd-status, .pd-cli .pd-tool-status, .pd-cli .pd-tool-icon,
+  .pd-apps:has(> .pd-empty), .pd-show-failed > span > span:last-of-type) {
+  color: var(--dg-ink, var(--pd-secondary));
+  mix-blend-mode: var(--dg-blend, normal);
 }
 
 .pd-content > * + * {
@@ -605,15 +543,9 @@
   display: flex;
   align-items: center;
   height: 24px;
-  border-radius: 12px;
-  -webkit-backdrop-filter: var(--pd-search-filter);
-  backdrop-filter: var(--pd-search-filter);
-  background: var(--pd-search-tint);
-  box-shadow:
-    var(--pd-search-edge),
-    inset 0 1px 1px var(--pd-rim),
-    inset 0 -1px 1px var(--pd-rim),
-    inset 0 0 4px var(--pd-search-glow);
+}
+
+:where(.pd-search) {
   color: var(--pd-secondary);
 }
 
@@ -642,10 +574,6 @@
 
 .pd-search input::placeholder {
   color: color-mix(in srgb, var(--pd-text) 50%, transparent);
-}
-
-.pd-search:focus-within {
-  outline: 3px solid var(--pd-focus);
 }
 
 .pd-search input::-webkit-search-cancel-button {
@@ -1029,7 +957,7 @@
   gap: 10px;
   padding: 0 20px 19px;
   text-align: center;
-  color: var(--pd-ink, var(--pd-secondary));
+  color: var(--dg-ink, var(--pd-secondary));
 }
 
 .pd-empty p {
@@ -1345,11 +1273,6 @@
 }
 
 .pd-sort-menu {
-  --dg-radius: 13px;
-  --dg-filter: blur(7px) saturate(1.9) brightness(1.03);
-  --dg-tint: rgb(255 246 246 / 0.46);
-  --dg-bleed: 16px;
-  box-shadow: 0 6px 16px rgb(0 0 0 / 0.32);
   position: absolute;
   z-index: 3;
   padding: 6.5px 5.5px 4.5px;
@@ -1357,20 +1280,6 @@
   min-width: 137px;
   max-width: 240px;
   color: color-mix(in srgb, var(--pd-text) 86%, transparent);
-}
-
-.pd-sort-menu::after {
-  box-shadow:
-    0 0 0 0.5px rgb(0 0 0 / 0.5),
-    inset 0 1px 1px -0.5px rgb(255 255 255 / 0.45),
-    inset 0 -1px 1px -0.5px rgb(255 255 255 / 0.35);
-}
-
-@media (prefers-color-scheme: dark) {
-  .pd-sort-menu {
-    --dg-filter: blur(6px) saturate(1.45);
-    --dg-tint: rgb(117 108 107 / 0.39);
-  }
 }
 
 .pd-sort-menu [role="group"] {
@@ -1500,10 +1409,7 @@
 }
 
 @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
-  .pd-menubar,
-  .pd-search {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
+  .pd-menubar {
     background: Canvas;
     color: CanvasText;
   }
@@ -1517,13 +1423,11 @@
 /* System colors suppress shadows and can turn transparent SVG ink into
    visible text. Keep both control boundaries and state explicit. */
 @media (forced-colors: active) {
-  .pd-search,
   .pd-bar,
   .pd-button:not(:focus-visible) {
     outline: 1px solid ButtonText;
   }
 
-  .pd-search:focus-within,
   .pd-sort-menu button:is(:focus-visible, :hover) {
     outline: 2px solid Highlight;
   }

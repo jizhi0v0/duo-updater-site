@@ -50,6 +50,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: released,
       alternates: { languages: homeLanguages },
     })),
+    // The editor is in English. Locale-specific URLs only change its back link.
+    { url: absolute("/duoglass") },
     // Each language's changelog is its own text (the app's translated release
     // notes), so all of them are listed and cross-linked.
     ...LOCALES.map(({ id }) => ({

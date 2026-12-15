@@ -11,7 +11,7 @@ npm run build
 
 ## Content
 
-Two things here are copies, not originals:
+Two kinds of app content are copied from the DuoUpdater repository.
 
 - `content/changelog.md` — copied from the app repo's `CHANGELOG.md`, which is
   the single source of truth for release notes.
@@ -35,7 +35,7 @@ the button always works.
 
 ## Interactive menu bar demo
 
-The first figure on the home page uses the local [DuoGlass package](packages/duo-glass/README.md)
+The first figure on the home page uses the [DuoGlass package](#duoglass)
 and the HTML controls in `components/demo`. Its starting point is the menu
 bar window in DuoUpdater 0.5.47. Search, sorting, tool groups, update queues
 and progress run in page memory. Reloading resets the demo. System windows,
@@ -76,3 +76,39 @@ appearance on both sides. Compare the popup, search focus, scrolled list,
 overlapping cards and tool groups separately. Test narrow layouts, long
 names, cancellation, keyboard navigation, the real download action and
 the fallback URL when release lookup fails.
+
+## DuoGlass
+
+The site installs `@duoupdater/glass` from a versioned archive in `vendor/`.
+`npm ci` verifies it against `package-lock.json`. The library and Playground
+sources live in the separate `duo-glass` repository. A site checkout builds
+on its own.
+
+The credit below the interactive home page demo opens `/duoglass`. The
+static screenshot keeps its original caption without the credit. Localized
+pages keep their prefix, so the editor can link back to the same language.
+The editor runs in English in a standalone document. Its scripts and styles
+load only on that route.
+
+Leave `DUOGLASS_GITHUB_URL` unset until the DuoGlass repository is public.
+To show the editor's GitHub button, set it to the full repository URL
+(`https://github.com/<owner>/<repo>`) in the site's build environment and
+rebuild. The link opens in a new tab to preserve unsaved edits.
+
+To refresh only the editor, run `npm ci` in the `duo-glass` checkout and
+then `npm run sync:playground` in the site. Set `DUOGLASS_REPO` if the
+checkout is elsewhere. This rebuilds the editor and copies its browser
+assets and third-party notices into `public/duoglass/`. Review and commit
+that snapshot with the site. The separate `npm run sync` command still
+handles only app content.
+
+To upgrade with the two repositories side by side, use the following steps.
+
+1. In `duo-glass`, run `npm version X.Y.Z --no-git-tag-version` with the
+   new version to update both the manifest and lockfile.
+2. Run `npm ci` and
+   `npm pack --pack-destination ../duo-updater-site/vendor`.
+3. In the site, run `npm install ./vendor/duoupdater-glass-X.Y.Z.tgz` with
+   the new filename, then `npm run sync:playground`. Verify the demo, editor
+   and production build. Remove the old archive and commit the new archive,
+   snapshot, `package.json` and `package-lock.json` together.

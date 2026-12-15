@@ -485,7 +485,7 @@ export default function PopoverDemo({
         }}
       >
         <GlassHighlights />
-        <div className="pd-content" inert={preview}>
+        <div className="pd-content dg-content" inert={preview}>
           <header className="pd-header">
             <div className="pd-title-row">
               <div className="pd-title">
@@ -554,7 +554,7 @@ export default function PopoverDemo({
           )}
 
           {(data.apps.length > 8 || searching) && (
-            <div className="pd-search">
+            <div className="pd-search dg-field">
               <PopoverGlyph name="search" size={14} />
               <input
                 type="search"

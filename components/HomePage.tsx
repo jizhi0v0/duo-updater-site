@@ -1,6 +1,6 @@
 import Image from "next/image";
 
-import { Check } from "lucide-react";
+import { ArrowRight, Check } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
 import DownloadButton from "@/components/DownloadButton";
@@ -100,7 +100,14 @@ export default async function HomePage({ locale }: { locale: LocaleID }) {
           languageTag={localeInfo(locale).tag}
         />
         <figcaption>
-          <span className="demo-caption">{t("menuBar.demo")}</span>
+          <div className="demo-caption">
+            <span>{t("menuBar.demo")}</span>
+            {/* The editor runs in its own document, outside the Next.js layout. */}
+            <a className="glass-credit" href={localizedPath(locale, "/duoglass")}>
+              <span lang="en">Powered by <strong>DuoGlass</strong></span>
+              <span>{t("menuBar.playground")} <ArrowRight size={14} aria-hidden="true" /></span>
+            </a>
+          </div>
           <span className="shot-caption">{t("menuBar.caption")}</span>
         </figcaption>
       </figure>

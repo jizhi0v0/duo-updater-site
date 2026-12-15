@@ -24,7 +24,7 @@ const OBSERVABILITY = process.env.NEXT_PUBLIC_VERCEL_OBSERVABILITY_BASEPATH;
 // prerendered at /<locale>/404 (app/[locale]/[...rest]).
 function isPage(rest: string[]): boolean {
   if (rest.length === 0) return true;
-  if (rest.length === 1) return rest[0] === "changelog" || rest[0] === "docs";
+  if (rest.length === 1) return rest[0] === "changelog" || rest[0] === "docs" || rest[0] === "duoglass";
   return rest.length === 2 && rest[0] === "docs" && DOC_SLUGS.has(rest[1]);
 }
 

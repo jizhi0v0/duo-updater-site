@@ -119,7 +119,7 @@ export function SortMenu({ value, onChange, onBounds, t }: {
         <PopoverGlyph name="sort" size={14} />
       </button>
       {open && (
-        <div className="pd-sort-menu dg-window" ref={menu} role="menu" aria-label={t("Sort")}>
+        <div className="pd-sort-menu dg-menu" ref={menu} role="menu" aria-label={t("Sort")}>
           {groups.map(({ key, label, choices }) => (
             <div key={key} role="group" aria-label={t(label)}>
               <div className="pd-sort-label">{t(label)}</div>

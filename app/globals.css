@@ -464,9 +464,51 @@ body[data-positioning] {
   margin-bottom: 1.25rem;
 }
 
-.shot .demo-caption {
+.demo-caption > span {
   font-weight: 500;
   color: var(--text);
+}
+
+.glass-credit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  max-width: 100%;
+  gap: 0 0.85rem;
+  margin: 0.25rem auto 0;
+  padding: 0.25rem;
+  font-size: 0.8125rem;
+  text-decoration: none;
+}
+
+.glass-credit span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.glass-credit span:first-child::before {
+  content: "";
+  width: 18px;
+  height: 18px;
+  background: url("/duoglass/icon.svg") center / contain no-repeat;
+}
+
+.glass-credit strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.glass-credit span:last-child {
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.glass-credit:is(:hover, :focus-visible) span:last-child {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }
 
 .menu-bar-shot .shot-caption,

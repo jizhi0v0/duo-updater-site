@@ -40,7 +40,6 @@ const metadataRoutes = readdirSync("app", { withFileTypes: true })
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  transpilePackages: ["@duoupdater/glass"],
   cacheComponents: true,
   partialPrefetching: true,
   cacheLife: {
