@@ -456,6 +456,10 @@ pre code {
   text-wrap: balance;
 }
 
+body[data-positioning] {
+  opacity: 0;
+}
+
 .menu-bar-shot {
   margin-bottom: 1.25rem;
 }

@@ -3,7 +3,7 @@ import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 
-import HomeScrollPosition from "@/components/HomeScrollPosition";
+import HomeScrollPosition, { HomeMarkupReady } from "@/components/HomeScrollPosition";
 import SiteChrome from "@/components/SiteChrome";
 import { localeInfo, localizedPath } from "@/i18n/locales";
 import { routing } from "@/i18n/routing";
@@ -59,13 +59,14 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
   return (
     <html lang={localeInfo(locale).tag}>
       <body>
+        <HomeScrollPosition />
         {/* Client components here need the locale (the language menu, and
             next-intl's Link) but no messages: every string is rendered on the
             server, so none are shipped to the browser. */}
         <NextIntlClientProvider messages={null}>
           <SiteChrome locale={locale}>{children}</SiteChrome>
         </NextIntlClientProvider>
-        <HomeScrollPosition />
+        <HomeMarkupReady />
       </body>
     </html>
   );
