@@ -38,6 +38,15 @@
     "signatures": "Yüklemeden önce imzaları doğrular",
     "quit": "Uygulamaları zorla kapatmaz"
   },
+  "gallery": {
+    "title": "Uygulama ekran görüntüleri",
+    "previous": "Önceki ekran görüntüsü",
+    "next": "Sonraki ekran görüntüsü",
+    "open": "Ekran görüntüsünü büyüt",
+    "close": "Kapat",
+    "original": "Orijinal boyut",
+    "fit": "Ekrana sığdır"
+  },
   "workbench": {
     "alt": "Çalışma masası penceresi: taranan tüm uygulamaları listeleyen bir kenar çubuğu ve seçili uygulamanın yerel metin olarak gösterilen sürüm notları — sürüm başlığı, tarih ve her değişiklik için bir madde.",
     "caption": "Her sürümde nelerin değiştiğini görmek için bir uygulama seçin."

@@ -1,0 +1,222 @@
+.gallery {
+  scroll-margin-top: var(--anchor-top);
+}
+
+.gallery-open,
+.gallery-nav,
+.gallery-dialog {
+  display: none;
+}
+
+.gallery :where(button) {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.gallery button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Match the menu bar's phone layout. Only enable the strip once the
+   controls have mounted, so a failed script still leaves the vertical list. */
+@media (max-width: 36rem), (pointer: coarse) and (max-height: 36rem) {
+  .gallery {
+    margin-bottom: 4.5rem;
+  }
+
+  .gallery-track {
+    display: flex;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    gap: 12px;
+    margin-inline: -1.5rem;
+    padding-inline: 1.5rem;
+    scroll-padding-inline: 1.5rem;
+    scroll-snap-type: x mandatory;
+    scroll-behavior: smooth;
+  }
+
+  .gallery-track::-webkit-scrollbar { display: none; }
+
+  .gallery-track > .shot {
+    flex: 0 0 100%;
+    min-width: 0;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+    margin: 0;
+    container-type: inline-size;
+  }
+
+  .gallery-track .gallery-stage {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: min(80cqw, 60svh);
+  }
+
+  .gallery-track .gallery-stage > img {
+    max-height: min(80cqw, 60svh);
+    box-shadow: none;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+  }
+
+  .gallery-track .gallery-open {
+    display: block;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border-radius: 12px;
+    cursor: zoom-in;
+  }
+
+  .gallery-track .gallery-open:focus-visible { outline-offset: -2px; }
+  .gallery-track .shot figcaption { margin-top: 18px; }
+
+  .gallery-track + .gallery-nav,
+  .gallery-dots,
+  .gallery-toolbar {
+    display: flex;
+    align-items: center;
+  }
+
+  .gallery-nav {
+    justify-content: center;
+    gap: 16px;
+    margin-top: 10px;
+  }
+
+  .gallery-nav button,
+  .gallery-close {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+  }
+
+  .gallery-nav button[aria-disabled="true"] {
+    opacity: 0.25;
+    cursor: default;
+  }
+
+  .gallery-dots { gap: 9px; }
+
+  .gallery-dots span {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--text-muted);
+    opacity: 0.28;
+    transition: transform .15s ease, opacity .15s ease;
+  }
+
+  .gallery-dots .gallery-current {
+    background: var(--accent);
+    opacity: 1;
+    transform: scale(1.25);
+  }
+
+  .gallery-status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  html:has(.gallery-dialog[open]) { overflow: hidden; }
+
+  .gallery-dialog[open] {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+  }
+
+  .gallery-toolbar {
+    flex: none;
+    gap: 8px;
+    padding: calc(8px + env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+      8px max(20px, env(safe-area-inset-left));
+    border-bottom: 1px solid var(--border);
+    font-size: .875rem;
+    line-height: 1.3;
+  }
+
+  .gallery-toolbar span {
+    margin-right: auto;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .gallery-toggle {
+    min-height: 44px;
+    padding-inline: 10px;
+    color: var(--accent);
+  }
+
+  .gallery-pane {
+    container-type: size;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: 16px max(12px, env(safe-area-inset-right))
+      calc(16px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  }
+
+  .gallery-zoom {
+    flex: none;
+    display: block;
+    margin: auto;
+    cursor: zoom-in;
+  }
+
+  .gallery-zoom img {
+    display: block;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    max-width: 100cqw;
+    max-height: 100cqh;
+  }
+
+  .gallery-pane[data-original="true"] img {
+    max-width: none;
+    max-height: none;
+    cursor: zoom-out;
+  }
+
+  .gallery-pane[data-original="true"]:has(.gallery-zoom:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gallery-track { scroll-behavior: auto; }
+  .gallery-dots span { transition: none; }
+}

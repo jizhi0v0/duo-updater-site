@@ -38,6 +38,15 @@
     "signatures": "Vérifie les signatures avant l’installation",
     "quit": "Ne force jamais les apps à quitter"
   },
+  "gallery": {
+    "title": "Captures de l’application",
+    "previous": "Capture précédente",
+    "next": "Capture suivante",
+    "open": "Agrandir la capture",
+    "close": "Fermer",
+    "original": "Taille originale",
+    "fit": "Adapter à l’écran"
+  },
   "workbench": {
     "alt": "La fenêtre de travail : une barre latérale listant toutes les apps analysées, et les notes de version de l’app sélectionnée affichées en texte natif — titre de version, date et une puce par modification.",
     "caption": "Sélectionnez une app pour découvrir les nouveautés de chaque version."

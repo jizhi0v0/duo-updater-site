@@ -4,6 +4,7 @@ import { Check } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
 import DownloadButton from "@/components/DownloadButton";
+import ScreenshotGallery from "@/components/ScreenshotGallery";
 import PopoverDemo from "@/components/demo/PopoverDemo";
 import { localeInfo, localizedPath, type LocaleID } from "@/i18n/locales";
 import { demoData, demoStrings } from "@/lib/demo";
@@ -112,55 +113,24 @@ export default async function HomePage({ locale }: { locale: LocaleID }) {
         ))}
       </ul>
 
-      <figure className="shot">
-        <Image
-          src={changelogShot}
-          alt={t("workbench.alt")}
-          className="shot-wide"
-          sizes="(max-width: 52rem) 100vw, 760px"
-        />
-        <figcaption>{t("workbench.caption")}</figcaption>
-      </figure>
-
-      <figure className="shot">
-        <Image
-          src={cliShot}
-          alt={t("cli.alt")}
-          className="shot-wide"
-          sizes="(max-width: 52rem) 100vw, 760px"
-        />
-        <figcaption>{t("cli.caption")}</figcaption>
-      </figure>
-
-      <figure className="shot">
-        <Image
-          src={releaseLogShot}
-          alt={t("releaseLog.alt")}
-          className="shot-narrow"
-          sizes="(max-width: 52rem) 100vw, 420px"
-        />
-        <figcaption>{t("releaseLog.caption")}</figcaption>
-      </figure>
-
-      <figure className="shot">
-        <Image
-          src={settingsShot}
-          alt={t("settings.alt")}
-          className="shot-wide"
-          sizes="(max-width: 52rem) 100vw, 760px"
-        />
-        <figcaption>{t("settings.caption")}</figcaption>
-      </figure>
-
-      <figure className="shot">
-        <Image
-          src={xcodeShot}
-          alt={t("xcode.alt")}
-          className="shot-wide"
-          sizes="(max-width: 52rem) 100vw, 760px"
-        />
-        <figcaption>{t("xcode.caption")}</figcaption>
-      </figure>
+      <ScreenshotGallery
+        shots={[
+          { src: changelogShot, alt: t("workbench.alt"), caption: t("workbench.caption") },
+          { src: cliShot, alt: t("cli.alt"), caption: t("cli.caption") },
+          { src: releaseLogShot, alt: t("releaseLog.alt"), caption: t("releaseLog.caption"), narrow: true },
+          { src: settingsShot, alt: t("settings.alt"), caption: t("settings.caption") },
+          { src: xcodeShot, alt: t("xcode.alt"), caption: t("xcode.caption") },
+        ]}
+        labels={{
+          title: t("gallery.title"),
+          previous: t("gallery.previous"),
+          next: t("gallery.next"),
+          open: t("gallery.open"),
+          close: t("gallery.close"),
+          original: t("gallery.original"),
+          fit: t("gallery.fit"),
+        }}
+      />
     </div>
   );
 }

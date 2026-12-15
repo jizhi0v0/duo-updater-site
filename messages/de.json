@@ -38,6 +38,15 @@
     "signatures": "Prüft Signaturen vor der Installation",
     "quit": "Erzwingt nie das Beenden von Apps"
   },
+  "gallery": {
+    "title": "App-Screenshots",
+    "previous": "Vorheriger Screenshot",
+    "next": "Nächster Screenshot",
+    "open": "Screenshot vergrößern",
+    "close": "Schließen",
+    "original": "Originalgröße",
+    "fit": "An Bildschirm anpassen"
+  },
   "workbench": {
     "alt": "Das Arbeitsfenster: eine Seitenleiste mit allen gescannten Apps und die Versionshinweise der ausgewählten App als nativer Text – Versionsüberschrift, Datum und ein Aufzählungspunkt pro Änderung.",
     "caption": "Wähle eine App, um die Änderungen pro Version zu sehen."

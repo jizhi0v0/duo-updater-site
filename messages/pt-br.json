@@ -38,6 +38,15 @@
     "signatures": "Verifica as assinaturas antes da instalação",
     "quit": "Nunca força o encerramento dos apps"
   },
+  "gallery": {
+    "title": "Capturas de tela do app",
+    "previous": "Captura anterior",
+    "next": "Próxima captura",
+    "open": "Ampliar captura",
+    "close": "Fechar",
+    "original": "Tamanho original",
+    "fit": "Ajustar à tela"
+  },
   "workbench": {
     "alt": "A janela de trabalho: uma barra lateral com todos os apps verificados e as notas de versão do app selecionado exibidas como texto nativo — título da versão, data e um item por alteração.",
     "caption": "Selecione um app para ver as novidades de cada versão."

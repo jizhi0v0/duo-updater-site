@@ -38,6 +38,15 @@
     "signatures": "Checks signatures before installing",
     "quit": "Never forces apps to quit"
   },
+  "gallery": {
+    "title": "App screenshots",
+    "previous": "Previous screenshot",
+    "next": "Next screenshot",
+    "open": "Enlarge screenshot",
+    "close": "Close",
+    "original": "Original size",
+    "fit": "Fit to screen"
+  },
   "workbench": {
     "alt": "The workbench window: a sidebar listing every scanned app, and the release notes for the selected one rendered as native text — version heading, date, and one bullet per change.",
     "caption": "Select an app to see what’s new in each version."
