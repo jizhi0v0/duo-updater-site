@@ -31,7 +31,7 @@ function slideDistance(track: HTMLDivElement) {
 export default function ScreenshotGallery({ shots, labels }: Props) {
   const track = useRef<HTMLDivElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
-  const stride = useRef(0);
+  const stride = useRef<number | null>(null);
   const pending = useRef<number | null>(null);
   const [ready, setReady] = useState(false);
   const [active, setActive] = useState(0);
@@ -46,7 +46,7 @@ export default function ScreenshotGallery({ shots, labels }: Props) {
     const el = track.current!;
     const step = slideDistance(el);
     // Rotation can deliver a scroll event before the resize notification.
-    if (!step || step !== stride.current) return;
+    if (!step || !stride.current || Math.abs(step - stride.current) >= 1) return;
     // A second tap should start at the requested slide, even mid-animation.
     if (pending.current !== null && Math.abs(el.scrollLeft - pending.current * step) > 1) return;
     pending.current = null;
@@ -66,7 +66,13 @@ export default function ScreenshotGallery({ shots, labels }: Props) {
   const resize = useEffectEvent(() => {
     const el = track.current!;
     const step = slideDistance(el);
-    if (step === stride.current) return;
+    // Preserve any native swipe made before hydration.
+    if (stride.current === null) {
+      stride.current = step;
+      sync();
+      return;
+    }
+    if (Math.abs(step - stride.current) < 1) return;
     stride.current = step;
     interrupt();
     if (!step) dialog.current?.close();
@@ -74,18 +80,14 @@ export default function ScreenshotGallery({ shots, labels }: Props) {
   });
 
   useEffect(() => {
-    if (!CSS.supports("width", "1cqw") || !dialog.current?.showModal) return;
+    if (!CSS.supports("width", "1cqw") || !CSS.supports("selector(:has(*))")) return;
+    if (!dialog.current?.showModal) return;
+    resize();
     const observer = new ResizeObserver(resize);
     observer.observe(track.current!);
     setReady(true);
     return () => observer.disconnect();
   }, []);
-
-  // When a link targets the gallery, the browser may have positioned the
-  // full vertical list before hydration shortened it to one slide.
-  useLayoutEffect(() => {
-    if (ready) document.querySelector("#screenshots:target")?.scrollIntoView();
-  }, [ready]);
 
   function move(delta: number) {
     const el = track.current!;
@@ -106,9 +108,15 @@ export default function ScreenshotGallery({ shots, labels }: Props) {
   }
 
   return (
-    <section id="screenshots" className="gallery" aria-label={labels.title} onKeyDown={onKeyDown}>
+    <section
+      id="screenshots"
+      className="gallery"
+      data-ready={ready || undefined}
+      aria-label={labels.title}
+      onKeyDown={onKeyDown}
+    >
       <div
-        className={ready ? "gallery-track" : undefined}
+        className="gallery-track"
         ref={track}
         onScroll={sync}
         onPointerDown={interrupt}

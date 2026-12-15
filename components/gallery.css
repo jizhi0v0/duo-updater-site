@@ -22,11 +22,17 @@
   outline-offset: 2px;
 }
 
-/* Match the menu bar's phone layout. Only enable the strip once the
-   controls have mounted, so a failed script still leaves the vertical list. */
+/* Lay out the native scrolling strip on the first paint, even if the
+   browser is still loading the script or scripting is unavailable. */
 @media (max-width: 36rem), (pointer: coarse) and (max-height: 36rem) {
   .gallery {
     margin-bottom: 4.5rem;
+  }
+
+  /* Reserve control space while the native track remains swipeable. */
+  .gallery:not([data-ready]) .gallery-open,
+  .gallery:not([data-ready]) .gallery-nav {
+    visibility: hidden;
   }
 
   .gallery-track {
