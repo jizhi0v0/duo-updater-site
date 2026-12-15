@@ -64,6 +64,7 @@ const nextConfig = {
     // Costs: the first encode of each size is slower, and each format is a
     // separate transformation and cache entry.
     formats: ["image/avif", "image/webp"],
+    qualities: [75, 85],
   },
   experimental: {
     // The root layout is app/[locale]/layout.tsx, so a request the i18n proxy

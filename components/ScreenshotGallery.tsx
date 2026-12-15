@@ -3,7 +3,8 @@
 import Image, { type StaticImageData } from "next/image";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { useEffectEvent, useLayoutEffect, useRef, useState } from "react";
-import type { KeyboardEvent, MouseEvent } from "react";
+import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, MouseEvent } from "react";
+import { flushSync } from "react-dom";
 
 import "./gallery.css";
 
@@ -21,11 +22,37 @@ type Labels = Record<
 
 type Props = { shots: Shot[]; labels: Labels };
 
+// Reserve the same contained rectangle even before the browser has decoded
+// the image. An unloaded img with both dimensions auto can be 0 × 0.
+function aspect({ width, height }: StaticImageData) {
+  return { "--shot-ratio": width / height } as CSSProperties;
+}
+
+function previewProps({ src, alt, narrow }: Shot) {
+  return {
+    src,
+    alt,
+    placeholder: "blur" as const,
+    // Keep the same preview on rotation instead of fetching a desktop image
+    // for a short landscape viewport.
+    sizes: `(pointer: coarse) and (max-height: 36rem) 100vmin, (max-width: 52rem) 100vw, ${narrow ? 420 : 760}px`,
+  };
+}
+
 // Adjacent slides are one image width plus the gap apart. In the desktop
 // stack their left edges coincide.
 function slideDistance(track: HTMLDivElement) {
   const [first, second] = track.children;
   return second.getBoundingClientRect().left - first.getBoundingClientRect().left;
+}
+
+// Input can arrive before scroll, and rotation can deliver a scroll event
+// before resize. Only use the live offset when the layout still matches.
+function visibleSlide(track: HTMLDivElement, measured: number | null) {
+  const step = slideDistance(track);
+  if (!step || !measured || Math.abs(step - measured) >= 1) return;
+  const nearest = Math.round(track.scrollLeft / step);
+  return { step, index: Math.max(0, Math.min(nearest, track.children.length - 1)) };
 }
 
 export default function ScreenshotGallery({ shots, labels }: Props) {
@@ -35,24 +62,28 @@ export default function ScreenshotGallery({ shots, labels }: Props) {
   const pending = useRef<number | null>(null);
   const [ready, setReady] = useState(false);
   const [active, setActive] = useState(0);
-  const [opened, setOpened] = useState<number | null>(null);
-  const [pointerReturn, setPointerReturn] = useState(false);
+  const [opened, setOpened] = useState(false);
+  const [pointerFocus, setPointerFocus] = useState(false);
 
   function focusShot(index: number) {
     const button = track.current!.children[index].querySelector("button")!;
     button.focus({ preventScroll: true });
   }
 
+  function focusDesktopShot() {
+    const figure = track.current!.children[active] as HTMLElement;
+    figure.focus({ preventScroll: true });
+  }
+
   function sync() {
+    if (dialog.current?.open) return;
     const el = track.current!;
-    const step = slideDistance(el);
-    // Rotation can deliver a scroll event before the resize notification.
-    if (!step || !stride.current || Math.abs(step - stride.current) >= 1) return;
+    const slide = visibleSlide(el, stride.current);
+    if (!slide) return;
+    const { step, index } = slide;
     // A second tap should start at the requested slide, even mid-animation.
     if (pending.current !== null && Math.abs(el.scrollLeft - pending.current * step) > 1) return;
     pending.current = null;
-    const nearest = Math.round(el.scrollLeft / step);
-    const index = Math.max(0, Math.min(nearest, shots.length - 1));
     setActive(index);
     // A swipe can leave keyboard focus on an out-of-view screenshot.
     if (Math.abs(el.scrollLeft - index * step) <= 1 && el.contains(document.activeElement)) {
@@ -62,6 +93,26 @@ export default function ScreenshotGallery({ shots, labels }: Props) {
 
   function interrupt() {
     pending.current = null;
+  }
+
+  function selectedIndex() {
+    return pending.current ?? visibleSlide(track.current!, stride.current)?.index ?? active;
+  }
+
+  function select(index: number) {
+    const el = track.current!;
+    interrupt();
+    setActive(index);
+    el.scrollTo({ left: slideDistance(el) * index, behavior: "instant" });
+  }
+
+  function close(index: number, pointer = false) {
+    if (active !== index) select(index);
+    dialog.current!.close();
+    setOpened(false);
+    if (slideDistance(track.current!)) focusShot(index);
+    // WebKit marks the returned focus as visible even after a tap.
+    setPointerFocus(pointer);
   }
 
   const resize = useEffectEvent(() => {
@@ -76,8 +127,15 @@ export default function ScreenshotGallery({ shots, labels }: Props) {
     if (Math.abs(step - stride.current) < 1) return;
     stride.current = step;
     interrupt();
-    if (!step) dialog.current?.close();
-    else el.scrollTo({ left: step * active, behavior: "instant" });
+    if (step) {
+      el.scrollTo({ left: step * active, behavior: "instant" });
+      return;
+    }
+    // The desktop stack hides both the open dialog and its trigger.
+    const restore = opened || el.parentElement!.contains(document.activeElement);
+    if (opened) close(active);
+    else setPointerFocus(false);
+    if (restore) focusDesktopShot();
   });
 
   useLayoutEffect(() => {
@@ -92,7 +150,7 @@ export default function ScreenshotGallery({ shots, labels }: Props) {
 
   function move(delta: number) {
     const el = track.current!;
-    const index = (pending.current ?? active) + delta;
+    const index = selectedIndex() + delta;
     if (index < 0 || index >= shots.length) return;
     pending.current = index;
     setActive(index);
@@ -100,13 +158,13 @@ export default function ScreenshotGallery({ shots, labels }: Props) {
     el.scrollTo({ left: slideDistance(el) * index });
   }
 
-  function onKeyDown(event: KeyboardEvent) {
-    if (!stride.current || opened !== null) return;
-    // Tab can move between thumbnails while a swipe is settling.
-    if (event.key === "Tab") setPointerReturn(false);
+  function onKeyDown(event: ReactKeyboardEvent) {
+    // A keyboard user can take over after tapping to open or close.
+    if (event.key === "Tab") setPointerFocus(false);
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-    setPointerReturn(false);
+    setPointerFocus(false);
+    if (!stride.current || opened) return;
     event.preventDefault();
     move(event.key === "ArrowLeft" ? -1 : 1);
   }
@@ -116,28 +174,30 @@ export default function ScreenshotGallery({ shots, labels }: Props) {
       id="screenshots"
       className="gallery"
       data-ready={ready || undefined}
+      data-pointer={pointerFocus || undefined}
+      onBlur={(event) => {
+        if (event.currentTarget.contains(event.relatedTarget)) return;
+        setPointerFocus(false);
+        // Chrome can blur a hidden mobile control before ResizeObserver runs.
+        if (!event.relatedTarget && stride.current && !slideDistance(track.current!)) focusDesktopShot();
+      }}
       aria-label={labels.title}
       onKeyDown={onKeyDown}
     >
       <div
         className="gallery-track"
         ref={track}
-        data-pointer-return={pointerReturn || undefined}
-        onBlur={(event) => {
-          if (!event.currentTarget.contains(event.relatedTarget)) setPointerReturn(false);
-        }}
         onScroll={sync}
         onPointerDown={interrupt}
         onWheel={interrupt}
       >
-        {shots.map(({ src, alt, caption, narrow }, index) => (
-          <figure className="shot" key={src.src}>
-            <div className="gallery-stage">
+        {shots.map((shot, index) => (
+          <figure className="shot" key={shot.src.src} tabIndex={-1}>
+            <div className="gallery-stage" style={aspect(shot.src)}>
               <Image
-                src={src}
-                alt={alt}
-                className={narrow ? "shot-narrow" : "shot-wide"}
-                sizes={narrow ? "(max-width: 52rem) 100vw, 420px" : "(max-width: 52rem) 100vw, 760px"}
+                {...previewProps(shot)}
+                className={shot.narrow ? "shot-narrow" : "shot-wide"}
+                loading={index === 0 ? "eager" : "lazy"}
               />
               <button
                 type="button"
@@ -147,14 +207,17 @@ export default function ScreenshotGallery({ shots, labels }: Props) {
                 aria-haspopup="dialog"
                 tabIndex={index === active ? 0 : -1}
                 onClick={(event) => {
-                  if (index !== active) move(index - active);
-                  event.currentTarget.focus({ preventScroll: true });
-                  setOpened(index);
+                  const pointer = event.detail > 0;
+                  const next = pointer ? index : selectedIndex();
+                  focusShot(next);
+                  select(next);
+                  setOpened(true);
                   dialog.current!.showModal();
+                  setPointerFocus(pointer);
                 }}
               />
             </div>
-            <figcaption id={`screenshot-caption-${index}`}>{caption}</figcaption>
+            <figcaption id={`screenshot-caption-${index}`}>{shot.caption}</figcaption>
           </figure>
         ))}
       </div>
@@ -175,17 +238,14 @@ export default function ScreenshotGallery({ shots, labels }: Props) {
           <ChevronRight size={20} aria-hidden="true" />
         </button>
       </div>
-      <dialog ref={dialog} className="gallery-dialog" aria-label={labels.title} onClose={() => setOpened(null)}>
-        {opened !== null && (
+      <dialog ref={dialog} className="gallery-dialog" aria-label={labels.title}>
+        {opened && (
           <Viewer
-            shot={shots[opened]}
+            shots={shots}
             labels={labels}
-            position={`${opened + 1} / ${shots.length}`}
-            onClose={(event) => {
-              // WebKit marks the returned focus as visible even after a tap.
-              setPointerReturn(event.detail > 0);
-              dialog.current!.close();
-            }}
+            index={active}
+            onSelect={select}
+            onClose={close}
           />
         )}
       </dialog>
@@ -193,23 +253,82 @@ export default function ScreenshotGallery({ shots, labels }: Props) {
   );
 }
 
-function Viewer({ shot, labels, position, onClose }: {
-  shot: Shot;
-  labels: Labels;
-  position: string;
-  onClose: (event: MouseEvent<HTMLButtonElement>) => void;
+function Viewer({ shots, labels, index, onSelect, onClose }: Props & {
+  index: number;
+  onSelect: (index: number) => void;
+  onClose: (index: number, pointer?: boolean) => void;
 }) {
-  const pane = useRef<HTMLDivElement>(null);
+  const strip = useRef<HTMLDivElement>(null);
+  const width = useRef(0);
   const point = useRef({ x: 0.5, y: 0.5 });
   const [original, setOriginal] = useState(false);
 
-  useLayoutEffect(() => {
-    const el = pane.current!;
-    el.scrollLeft = original ? el.scrollWidth * point.current.x - el.clientWidth / 2 : 0;
-    el.scrollTop = original ? el.scrollHeight * point.current.y - el.clientHeight / 2 : 0;
-  }, [original]);
+  function select(next: number) {
+    if (next === index) return;
+    const el = strip.current!;
+    const focused = el.contains(document.activeElement);
+    // At a slide boundary, commit the new zoom target before moving focus
+    // or accepting a tap in the same frame as the scroll event.
+    flushSync(() => onSelect(next));
+    if (focused) {
+      el.children[next].querySelector("button")!.focus({ preventScroll: true });
+    }
+  }
 
-  function toggle(event?: MouseEvent<HTMLButtonElement>) {
+  function visibleIndex() {
+    return original ? index : visibleSlide(strip.current!, width.current)?.index ?? index;
+  }
+
+  const resize = useEffectEvent(() => {
+    const el = strip.current!;
+    const step = slideDistance(el);
+    if (!step || Math.abs(step - width.current) < 1) return;
+    width.current = step;
+    el.scrollLeft = step * index;
+  });
+
+  const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
+    if (original || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault();
+    const next = visibleIndex() + (event.key === "ArrowLeft" ? -1 : 1);
+    if (next < 0 || next >= shots.length) return;
+    const el = strip.current!;
+    el.scrollTo({ left: slideDistance(el) * next, behavior: "instant" });
+    select(next);
+  });
+
+  const onCancel = useEffectEvent((event: Event) => {
+    event.preventDefault();
+    onClose(visibleIndex());
+  });
+
+  useLayoutEffect(() => {
+    resize();
+    const observer = new ResizeObserver(resize);
+    observer.observe(strip.current!);
+    // A tap on a toolbar button can leave WebKit focus on the dialog itself.
+    const dialog = strip.current!.closest("dialog")!;
+    dialog.addEventListener("keydown", onKeyDown);
+    dialog.addEventListener("cancel", onCancel);
+    return () => {
+      observer.disconnect();
+      dialog.removeEventListener("keydown", onKeyDown);
+      dialog.removeEventListener("cancel", onCancel);
+    };
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!original) return;
+    const el = strip.current!;
+    const pane = el.children[index];
+    el.scrollLeft = slideDistance(el) * index;
+    pane.scrollLeft = pane.scrollWidth * point.current.x - pane.clientWidth / 2;
+    pane.scrollTop = pane.scrollHeight * point.current.y - pane.clientHeight / 2;
+  }, [original, index]);
+
+  function toggle(next: number, event?: MouseEvent<HTMLButtonElement>) {
+    select(next);
     if (event && event.detail > 0) {
       const rect = event.currentTarget.getBoundingClientRect();
       point.current = {
@@ -226,30 +345,60 @@ function Viewer({ shot, labels, position, onClose }: {
   return (
     <>
       <div className="gallery-toolbar">
-        <span>{position}</span>
-        <button type="button" className="gallery-toggle" onClick={() => toggle()}>{action}</button>
-        <button type="button" className="gallery-close" aria-label={labels.close} onClick={onClose} autoFocus>
+        <span role="status">{index + 1} / {shots.length}</span>
+        {/* Explicit tab stops keep these controls reachable in WebKit. */}
+        <button type="button" tabIndex={0} className="gallery-toggle" onClick={() => toggle(visibleIndex())}>{action}</button>
+        <button
+          type="button"
+          tabIndex={0}
+          className="gallery-close"
+          aria-label={labels.close}
+          onClick={(event) => onClose(visibleIndex(), event.detail > 0)}
+          autoFocus
+        >
           <X size={22} aria-hidden="true" />
         </button>
       </div>
-      <div ref={pane} className="gallery-pane" data-original={original}>
-        <button
-          type="button"
-          className="gallery-zoom"
-          aria-label={action}
-          aria-describedby="gallery-image"
-          onClick={toggle}
-        >
-          <Image
-            id="gallery-image"
-            src={shot.src}
-            alt={shot.alt}
-            unoptimized
-            loading="eager"
-            // Reserve the scroll area even if zoom is tapped before the PNG arrives.
-            style={original ? { width: shot.src.width, height: shot.src.height } : undefined}
-          />
-        </button>
+      <div ref={strip} className="gallery-strip" data-original={original} onScroll={() => select(visibleIndex())}>
+        {shots.map((shot, i) => {
+          const zoomed = original && i === index;
+          return (
+            <div
+              key={shot.src.src}
+              className="gallery-pane"
+              data-original={zoomed}
+              aria-hidden={i !== index}
+              style={aspect(shot.src)}
+            >
+              <button
+                type="button"
+                className="gallery-zoom"
+                tabIndex={i === index ? 0 : -1}
+                aria-label={action}
+                aria-describedby={`gallery-image-${i}`}
+                onClick={(event) => toggle(event.detail > 0 ? i : visibleIndex(), event)}
+              >
+                <Image
+                  {...previewProps(shot)}
+                  id={`gallery-image-${i}`}
+                  loading={i === index ? "eager" : "lazy"}
+                  // Keep the preview beneath the detail layer while it decodes.
+                  style={zoomed ? { width: shot.src.width, height: shot.src.height } : undefined}
+                />
+                {zoomed && (
+                  <Image
+                    className="gallery-hd"
+                    src={shot.src}
+                    alt=""
+                    quality={85}
+                    loading="eager"
+                    onLoad={(event) => { event.currentTarget.style.opacity = "1"; }}
+                  />
+                )}
+              </button>
+            </div>
+          );
+        })}
       </div>
     </>
   );

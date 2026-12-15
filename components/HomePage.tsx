@@ -91,6 +91,7 @@ export default async function HomePage({ locale }: { locale: LocaleID }) {
           alt={t("menuBar.alt")}
           className="shot-narrow"
           sizes="(max-width: 420px) 100vw, 420px"
+          placeholder="blur"
           fetchPriority="high"
         />
         <PopoverDemo

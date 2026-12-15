@@ -61,6 +61,95 @@
   }
 }
 
+/* Keep cached loads free of a black flash. The progress bar is decorative. */
+.pd-boot {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  background: var(--bg);
+}
+
+/* If the client bundle never starts, reveal the server-rendered preview. */
+.pd-boot[data-phase="pending"] {
+  animation: pd-boot-fallback 0s 4s forwards;
+}
+
+/* Reserve the caption, but only invite interaction once it is available. */
+.pd-desktop:has(> .pd-boot:not([data-phase="ready"])) + figcaption .demo-caption {
+  visibility: hidden;
+}
+
+@keyframes pd-boot-fallback {
+  to { visibility: hidden; opacity: 0; }
+}
+
+.pd-boot-screen {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 40px;
+  background: #000;
+  opacity: 0;
+  animation: pd-boot-show 150ms 240ms forwards;
+}
+
+.pd-boot-screen svg {
+  width: 72px;
+  height: 72px;
+  fill: #fff;
+}
+
+.pd-boot-track {
+  width: 150px;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #444;
+}
+
+.pd-boot-track::before {
+  content: "";
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #fff;
+  transform-origin: left;
+  animation: pd-boot-progress 3.6s 240ms cubic-bezier(.12,.56,.21,.96) both;
+}
+
+.pd-boot[data-phase="ready"] {
+  background: transparent;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms ease;
+}
+
+.pd-boot[data-phase="ready"] .pd-boot-screen {
+  animation-play-state: paused;
+}
+
+.pd-boot[data-phase="ready"] .pd-boot-track::before {
+  animation: none;
+  transform: scaleX(1);
+}
+
+@keyframes pd-boot-show {
+  to { opacity: 1; }
+}
+
+@keyframes pd-boot-progress {
+  from { transform: scaleX(0.04); }
+  to { transform: scaleX(0.92); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pd-boot-screen { animation-duration: 0s; }
+  .pd-boot-track::before { animation: none; transform: scaleX(0.5); }
+  .pd-boot[data-phase="ready"] { transition: none; }
+}
+
 /* ── Menu bar ─────────────────────────────────────────────────────────── */
 
 .pd-menubar {

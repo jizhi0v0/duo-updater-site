@@ -143,6 +143,58 @@ function searchApps(apps: DemoApp[], query: string, locale: string) {
   return { apps: [...prefix, ...substring, ...identifiers], byID: new Set(identifiers) };
 }
 
+// Let CSS select the wallpaper for the current appearance. A hidden demo
+// must not fetch its desktop background on phones.
+function useDesktopBoot() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [phase, setPhase] = useState<"pending" | "loading" | "ready">("pending");
+
+  useLayoutEffect(() => {
+    const node = ref.current!;
+    const image = new Image();
+    const appearance = window.matchMedia("(prefers-color-scheme: dark)");
+    const observer = new ResizeObserver(start);
+    let timeout: number;
+
+    function clear() {
+      observer.disconnect();
+      appearance.removeEventListener("change", loadWallpaper);
+      window.clearTimeout(timeout);
+      image.onload = image.onerror = null;
+    }
+
+    function finish() {
+      clear();
+      setPhase("ready");
+    }
+
+    function loadWallpaper() {
+      const url = getComputedStyle(node).backgroundImage.match(/^url\("(.+)"\)$/)?.[1];
+      if (!url || !node.offsetWidth) return finish();
+      image.src = url;
+    }
+
+    function start() {
+      if (!node.offsetWidth) return;
+      observer.disconnect();
+      // Don't replay the boot screen if hydration missed its deadline.
+      const cover = node.querySelector(".pd-boot")!;
+      if (getComputedStyle(cover).visibility === "hidden") return finish();
+      setPhase("loading");
+      timeout = window.setTimeout(finish, 4000);
+      image.onload = image.onerror = finish;
+      appearance.addEventListener("change", loadWallpaper);
+      loadWallpaper();
+    }
+
+    observer.observe(node);
+    start();
+    return clear;
+  }, []);
+
+  return { ref, phase };
+}
+
 export default function PopoverDemo({
   data,
   strings,
@@ -166,6 +218,9 @@ export default function PopoverDemo({
   );
 
   const { stateOf, install, cancel, busy, inBatch, canCancelBatch } = useDemoInstalls();
+  const { ref: desktopRef, phase } = useDesktopBoot();
+  // If the client bundle fails, the server-rendered demo is a static preview.
+  const preview = phase === "pending";
   const [expanded, setExpanded] = useState(true);
   const [lastCheck, setLastCheck] = useState<number | null>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
@@ -355,6 +410,10 @@ export default function PopoverDemo({
   return (
     <div
       className="pd-desktop"
+      ref={desktopRef}
+      role={preview ? "img" : undefined}
+      aria-label={preview ? `DuoUpdater · ${statusBase}` : undefined}
+      inert={phase === "loading"}
       onClick={(event) => {
         if (event.target === event.currentTarget) collapse();
       }}
@@ -379,9 +438,17 @@ export default function PopoverDemo({
         }
       }}
     >
+      <div className="pd-boot" data-phase={phase} aria-hidden="true">
+        <div className="pd-boot-screen">
+          <svg viewBox="0 0 24 24">
+            <path d={RUNTIMES.native.path} />
+          </svg>
+          <div className="pd-boot-track" />
+        </div>
+      </div>
       {expanded && <WallpaperRefraction target={panelRef} />}
       {expanded && menuBounds && <WallpaperRefraction target={menuBounds} band={12} />}
-      <div className="pd-menubar">
+      <div className="pd-menubar" inert={preview}>
         <span className="pd-menubar-apple" aria-hidden="true">
           <svg viewBox="0 0 24 24" width="13" height="13">
             <path d={RUNTIMES.native.path} />
@@ -418,7 +485,7 @@ export default function PopoverDemo({
         }}
       >
         <GlassHighlights />
-        <div className="pd-content">
+        <div className="pd-content" inert={preview}>
           <header className="pd-header">
             <div className="pd-title-row">
               <div className="pd-title">
