@@ -36,6 +36,7 @@ export default function ScreenshotGallery({ shots, labels }: Props) {
   const [ready, setReady] = useState(false);
   const [active, setActive] = useState(0);
   const [opened, setOpened] = useState<number | null>(null);
+  const [pointerReturn, setPointerReturn] = useState(false);
 
   function focusShot(index: number) {
     const button = track.current!.children[index].querySelector("button")!;
@@ -101,8 +102,11 @@ export default function ScreenshotGallery({ shots, labels }: Props) {
 
   function onKeyDown(event: KeyboardEvent) {
     if (!stride.current || opened !== null) return;
+    // Tab can move between thumbnails while a swipe is settling.
+    if (event.key === "Tab") setPointerReturn(false);
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    setPointerReturn(false);
     event.preventDefault();
     move(event.key === "ArrowLeft" ? -1 : 1);
   }
@@ -118,6 +122,10 @@ export default function ScreenshotGallery({ shots, labels }: Props) {
       <div
         className="gallery-track"
         ref={track}
+        data-pointer-return={pointerReturn || undefined}
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget)) setPointerReturn(false);
+        }}
         onScroll={sync}
         onPointerDown={interrupt}
         onWheel={interrupt}
@@ -173,7 +181,11 @@ export default function ScreenshotGallery({ shots, labels }: Props) {
             shot={shots[opened]}
             labels={labels}
             position={`${opened + 1} / ${shots.length}`}
-            onClose={() => dialog.current!.close()}
+            onClose={(event) => {
+              // WebKit marks the returned focus as visible even after a tap.
+              setPointerReturn(event.detail > 0);
+              dialog.current!.close();
+            }}
           />
         )}
       </dialog>
@@ -185,7 +197,7 @@ function Viewer({ shot, labels, position, onClose }: {
   shot: Shot;
   labels: Labels;
   position: string;
-  onClose: () => void;
+  onClose: (event: MouseEvent<HTMLButtonElement>) => void;
 }) {
   const pane = useRef<HTMLDivElement>(null);
   const point = useRef({ x: 0.5, y: 0.5 });

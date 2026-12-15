@@ -41,8 +41,10 @@ export function useHeaderMenu(menu: RefObject<HTMLDetailsElement | null>, closeO
       details.open = false;
       summary?.focus();
     };
-    const onEnter = () => {
+    const onEnter = (event: MouseEvent) => {
       if (!hover.matches) return;
+      // Dismissing a dialog can uncover the menu under a stationary cursor.
+      if (event.relatedTarget instanceof Element && event.relatedTarget.closest("dialog:not([open])")) return;
       clearTimeout(closeTimer);
       details.open = true;
     };

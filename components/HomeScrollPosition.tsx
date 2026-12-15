@@ -13,22 +13,34 @@ const homeScroll = `
   // Next.js can change routes without replacing the document.
   function savePosition() {
     if (!isHome()) return;
-    history.replaceState({ ...history.state, homeScrollY: Math.max(0, window.scrollY) }, "");
+    const y = Math.max(0, window.scrollY);
+    if (y !== history.state?.homeScrollY) {
+      history.replaceState({ ...history.state, homeScrollY: y }, "");
+    }
   }
   window.addEventListener("pagehide", savePosition);
 
-  // WebKit skips pagehide if a reload interrupts the initial load.
+  // An interrupted load can skip pagehide, and Mobile Safari can skip
+  // beforeunload as well. Keep the last settled position until load.
   window.addEventListener("beforeunload", savePosition);
-  window.addEventListener("load", () => window.removeEventListener("beforeunload", savePosition));
+  window.addEventListener("scrollend", savePosition);
+  window.addEventListener("load", () => {
+    window.removeEventListener("beforeunload", savePosition);
+    window.removeEventListener("scrollend", savePosition);
+    if (isHome() && Number.isFinite(history.state?.homeScrollY)) {
+      const { homeScrollY, ...state } = history.state;
+      history.replaceState(state, "");
+    }
+  });
 
   if (!isHome() || performance.getEntriesByType("navigation")[0]?.type !== "reload") return;
 
-  // Consume the saved offset once. WebKit otherwise follows the original
-  // gallery link again on reload, even after scrolling back to the top.
-  const { homeScrollY: y, ...state } = history.state ?? {};
-  if (location.hash || Number.isFinite(y)) {
-    history.replaceState(state, "", location.pathname + location.search);
+  // WebKit otherwise follows the original gallery link again on reload,
+  // even after scrolling back to the top.
+  if (location.hash) {
+    history.replaceState(history.state, "", location.pathname + location.search);
   }
+  const y = history.state?.homeScrollY;
   if (!Number.isFinite(y)) return;
   window.scrollTo(0, y);
 
@@ -40,9 +52,11 @@ const homeScroll = `
     function resume() {
       history.scrollRestoration = "auto";
       window.removeEventListener("beforeunload", resume);
+      window.removeEventListener("pagehide", resume);
     }
     // A background tab may leave before its next animation frame.
     window.addEventListener("beforeunload", resume);
+    window.addEventListener("pagehide", resume);
     requestAnimationFrame(resume);
   }, { once: true });
 })();
