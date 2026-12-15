@@ -13,7 +13,7 @@ Aşağıdaki denetimlere ihtiyacınız varsa **Sistem Ayarları → Gizlilik ve 
 
 - **Uygulama Yönetimi**, DuoUpdater’ın App Store dışından yüklenen uygulamaları yeni sürümleriyle değiştirmesine izin verir. macOS bu işlemi engellerse Gizlilik ve Güvenlik bölümünden izin verip yeniden deneyin.
 - **Arka plan yardımcısı.** App Store’dan bir uygulamanın tam paketini indirmek için **Sistem Ayarları → Genel → Giriş Öğeleri ve Genişletmeler** bölümünden yardımcıya onay verin. Yardımcı, desteklenen PKG dosyalarını da yükleyebilir. Onay verilmezse paket Yükleyici’de açılabilir.
-- **Erişilebilirlik**, DuoUpdater’ın bölge kısıtlaması olan uygulamalar için App Store’daki Güncellemeler listesini kullanmasına ve Yükleyici pencerelerini kapatmasına izin verir. Standart tam indirmeler için bu izin gerekmez. Saptanmış olarak gizli olan deneysel artımlı güncelleme yöntemi de bu izni kullanır.
+- **Erişilebilirlik**, DuoUpdater’ın bölge kısıtlaması olan uygulamalar için App Store’daki Güncellemeler listesini kullanmasına ve Yükleyici pencerelerini kapatmasına izin verir. Standart tam indirmeler için bu izin gerekmez.
 
 DuoUpdater, Otomasyon izni olmadan uygulamaları kapatıp yeniden açabilir. Bir cask paketi uygulamanın kapanmasını gerektiriyorsa Homebrew, uygulamayı denetlemek için ayrıca izin isteyebilir.
 

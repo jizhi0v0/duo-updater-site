@@ -13,7 +13,7 @@ Se ti servono i controlli seguenti, concedi il permesso in **Impostazioni di Sis
 
 - **Gestione app** consente a DuoUpdater di sostituire le app installate al di fuori dell’App Store. Se macOS blocca la sostituzione, concedi il permesso in Privacy e Sicurezza e riprova.
 - **Helper in background.** Per i download completi dall’App Store, autorizzalo in **Impostazioni di Sistema → Generali → Elementi login ed estensioni**. Può anche installare i file PKG supportati. In caso contrario, il pacchetto potrebbe aprirsi in Installer.
-- **Accessibilità** consente a DuoUpdater di usare l’elenco Aggiornamenti dell’App Store per le app con restrizioni geografiche e di chiudere le finestre di Installer. I normali download completi non richiedono questo permesso. Lo usa anche il metodo incrementale sperimentale, nascosto di default.
+- **Accessibilità** consente a DuoUpdater di usare l’elenco Aggiornamenti dell’App Store per le app con restrizioni geografiche e di chiudere le finestre di Installer. I normali download completi non richiedono questo permesso.
 
 DuoUpdater può chiudere e riaprire le app senza il permesso di Automazione. Se un cask richiede la chiusura di un’app, Homebrew può chiederti separatamente il permesso di controllarla.
 

@@ -13,7 +13,7 @@ Grant this in **System Settings → Privacy & Security → Full Disk Access** if
 
 - **App Management** lets DuoUpdater replace apps installed outside the App Store. If macOS blocks a replacement, grant access in Privacy & Security and retry.
 - **Background helper.** Approve it in **System Settings → General → Login Items & Extensions** for full App Store downloads. It can also install supported PKG files. Otherwise a package may open in Installer.
-- **Accessibility** lets DuoUpdater use the App Store’s Updates list for region-restricted apps and close Installer windows. Ordinary full downloads don’t require it. The experimental incremental method also uses it and is hidden by default.
+- **Accessibility** lets DuoUpdater use the App Store’s Updates list for region-restricted apps and close Installer windows. Ordinary full downloads don’t require it.
 
 DuoUpdater can quit and reopen apps without Automation access. Homebrew may separately ask to control an app when a cask requests that it quit.
 

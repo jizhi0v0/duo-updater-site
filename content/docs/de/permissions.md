@@ -13,7 +13,7 @@ Wenn du die folgenden Prüfungen benötigst, erteile DuoUpdater unter **Systemei
 
 - **App-Verwaltung** erlaubt DuoUpdater, Apps zu ersetzen, die außerhalb des App Store installiert wurden. Falls macOS das Ersetzen blockiert, erteile unter „Datenschutz & Sicherheit“ die Berechtigung und versuche es erneut.
 - **Hintergrunddienst.** Genehmige ihn unter **Systemeinstellungen → Allgemein → Anmeldeobjekte & Erweiterungen** für vollständige Downloads aus dem App Store. Der Dienst kann auch unterstützte PKG-Dateien installieren. Andernfalls öffnet sich ein Paket möglicherweise im Installationsprogramm.
-- **Bedienungshilfen** erlauben DuoUpdater, für regional eingeschränkte Apps die Liste „Updates“ im App Store zu verwenden und Fenster des Installationsprogramms zu schließen. Für gewöhnliche vollständige Downloads ist diese Berechtigung nicht erforderlich. Auch das experimentelle Verfahren für inkrementelle Updates nutzt sie. Dieses Verfahren ist standardmäßig ausgeblendet.
+- **Bedienungshilfen** erlauben DuoUpdater, für regional eingeschränkte Apps die Liste „Updates“ im App Store zu verwenden und Fenster des Installationsprogramms zu schließen. Für gewöhnliche vollständige Downloads ist diese Berechtigung nicht erforderlich.
 
 DuoUpdater kann Apps ohne die Berechtigung „Automation“ beenden und wieder öffnen. Wenn ein Cask das Beenden einer App anfordert, kann Homebrew gesondert um Erlaubnis bitten, die App zu steuern.
 
