@@ -10,7 +10,7 @@
     "menu": "Menú"
   },
   "footer": {
-    "appClaim": "La app no envía telemetría, y su único servidor nuestro solo cuenta instalaciones, de forma anónima. Apple Silicon, macOS 15 o posterior.",
+    "appClaim": "DuoUpdater no envía telemetría. Su servicio de actualizaciones estima de forma anónima las instalaciones activas. Apple Silicon · macOS 15+",
     "source": "Código fuente",
     "releases": "Versiones",
     "licence": "Licencia",
@@ -70,8 +70,8 @@
   },
   "docs": {
     "title": "Documentación",
-    "description": "Cómo decide DuoUpdater qué tiene una actualización, qué comprueba antes de sustituir una app y qué te pedirá macOS.",
-    "intro": "Cómo decide qué tiene una actualización, qué comprueba antes de sustituir una app y qué te pedirá macOS.",
+    "description": "Guías sobre actualizaciones de apps para Mac, copias de seguridad, permisos, privacidad y el comando duo.",
+    "intro": "Descubre cómo funcionan las actualizaciones, qué permisos necesita la app y cómo usar la línea de comandos.",
     "allDocs": "Toda la documentación",
     "inEnglish": "Esta página aún no está traducida y se muestra en inglés."
   }

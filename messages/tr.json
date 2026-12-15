@@ -10,7 +10,7 @@
     "menu": "Menü"
   },
   "footer": {
-    "appClaim": "Uygulama hiçbir telemetri verisi göndermez; bize ait tek sunucusu yalnızca kurulumları anonim olarak sayar. Apple Silicon, macOS 15+.",
+    "appClaim": "DuoUpdater telemetri verisi göndermez. Kendi güncelleme akışı, etkin kurulum sayısını anonim olarak tahmin eder. Apple Silicon · macOS 15 ve üzeri",
     "source": "Kaynak kodu",
     "releases": "Sürümler",
     "licence": "Lisans",
@@ -70,8 +70,8 @@
   },
   "docs": {
     "title": "Belgeler",
-    "description": "DuoUpdater neyin güncellemesi olduğuna nasıl karar verir, bir uygulamayı değiştirmeden önce neleri denetler ve macOS sizden neler ister.",
-    "intro": "Neyin güncellemesi olduğuna nasıl karar verir, bir uygulamayı değiştirmeden önce neleri denetler ve macOS sizden neler ister.",
+    "description": "Mac uygulamalarını güncelleme, yedekleme, izinler, gizlilik ve duo komutu için kılavuzlar.",
+    "intro": "Güncellemelerin nasıl yapıldığını, uygulamanın hangi izinlere ihtiyaç duyduğunu ve komut satırını nasıl kullanacağınızı öğrenin.",
     "allDocs": "Tüm belgeler",
     "inEnglish": "Bu sayfa henüz çevrilmedi ve İngilizce gösteriliyor."
   }

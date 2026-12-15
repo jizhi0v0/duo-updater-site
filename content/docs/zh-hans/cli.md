@@ -1,25 +1,31 @@
-<!-- title: duo 命令 | summary: 同一个引擎做成的命令行工具，以及它宁可拒绝、也不肯只做一半的两件事。 | order: 5 -->
+<!-- title: duo 命令 | summary: 在“终端”中列出应用、检查并安装更新。 | order: 5 -->
 
-同一个引擎也提供了命令行形式。`duo` 链接的是真正的 `DuoUpdaterCore`，所以它使用和菜单栏应用相同顺序的相同源、相同的安装策略，以及相同的忽略与跳过规则——两者之间如果结果不一致，那是个 bug，不是看法不同。
+`duo` 命令与 Mac 应用共用更新引擎、忽略列表和跳过列表。在源码仓库中使用 `make cli` 构建命令行工具需要 Xcode 和 Developer ID 签名。
+
+## 检查这台 Mac
 
 ```sh
-make cli          # → 生成 ~/.local/libexec/duo，并在 ~/.local/bin/duo 建立符号链接
-
-duo list                     # 列出已安装的内容，不联网
-duo check --json             # 列出有更新的内容，每行一个 JSON 对象
-duo install Cursor           # 安装其中一个，或用 --all 安装全部
-duo doctor                   # 检查这台机器目前到底能不能安装
-duo backups                  # 列出回滚点，或恢复其中一个
+duo list
+duo check --source sparkle
+duo check --json
 ```
 
-`duo check` 和 `duo list` 也支持 `--source sparkle,github,…` 和 `--include-hidden` 参数。`duo ignore` 和 `duo skip` 写入的偏好设置和应用读取的是同一份，所以在其中一个里隐藏了什么，在另一个里也会被隐藏。
+`duo list` 可以离线列出已安装的应用和工具。在这两个本机命令中，只有 `duo check` 支持 `--source`。指定多个来源时用英文逗号分隔，例如 `sparkle,github`。这两个命令都支持 `--include-hidden`。
 
-## 它宁可拒绝、也不肯只做一半的两件事
+`duo check --json` 的输出首行包含数据结构版本和命令。之后每行对应一个应用或工具，部分行会注明检查未完成。
 
-**App Store 更新。** 这条路线要么需要特权助理——它的 `SMAppService` 注册需要一个应用包——要么需要通过辅助功能 API 驱动 App Store.app。命令行工具两者都不具备，所以它会直接说明这一点，而不是做到一半才失败。
+## 安装更新和排查问题
 
-**强行获取安装锁。** 如果菜单栏应用正在安装中，`duo` 会退出并说明锁被谁占用着，而不会趁它安装到一半时把应用包换掉。
+```sh
+duo install Cursor
+duo doctor
+duo backups
+```
 
-## 维护相关的部分
+将 `Cursor` 替换为应用或工具的名称。App Store 更新请使用 Mac 应用安装。如果已有安装任务正在进行，请等它完成。`duo doctor` 用于检查安装条件，`duo backups` 用于列出已保存的副本。
 
-`duo verify`、`duo triage` 和 `duo reconcile` 会把每一条手写的 recipe 拿去对照厂商真实的接口逐一核实，让一个模型分析出错的 recipe 为什么出错，并把结果转成 issue。夜间检查跑的就是这几个命令。日常使用不需要它们。
+## 检查 Linux 主机
+
+`duo remote check` 通过 SSH 读取软件包更新信息。使用 `--host` 指定主机，再用 `--existing` 指定远程 CLI 的绝对路径，或用 `--manifest` 指定本地清单文件。使用 `--source apt` 或 `--source dnf5` 选择软件包管理器。
+
+要单独复制并验证 CLI，请运行 `duo remote sync`，同时指定 `--host` 和 `--manifest`。这两个远程命令都不会升级系统软件包。运行 `duo help` 查看完整语法。

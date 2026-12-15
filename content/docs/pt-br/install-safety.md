@@ -1,75 +1,23 @@
-<!-- title: Segurança na instalação | summary: O que é verificado antes de um app ser substituído, e o que nunca é feito de propósito. | order: 2 -->
+<!-- title: Segurança na instalação | summary: Veja o que é verificado, quando um app pode fechar e como guardar uma cópia para restauração. | order: 2 -->
 
-Ser o dono da instalação é o que torna essas verificações possíveis. Cada uma
-delas cobre algo que pode dar errado quando um software substitui outro
-software no seu Mac.
+## Guarde uma cópia antes de atualizar
 
-## Ele nunca força o encerramento de um app aberto
+**Os backups ficam desativados por padrão para novos usuários.** Ative-os em **Ajustes → Backups** antes de atualizar. Algumas atualizações também oferecem a opção de fazer um backup só daquela vez. O backup inclui apenas o app. Você precisa fazer backups separados dos documentos, ajustes e bancos de dados.
 
-O instalador nunca encerra nada. Reiniciar um app depois de atualizado é uma
-etapa separada, ativada por padrão e desativável em Ajustes — e, quando roda,
-o encerramento é um simples `terminate()`. O app mostra seus próprios avisos
-para salvar e pode se recusar. Um que se recusa continua aberto e mantém um
-botão **Reabrir**, então o trabalho não salvo nunca corre risco por causa de
-um encerramento forçado.
+Encontre as cópias salvas no app ou com `duo backups`. Algumas instalações pelo Homebrew ou pela App Store criam uma cópia temporária para restaurar o app em caso de falha. A cópia é apagada quando a instalação é concluída com sucesso.
 
-Vale saber: a reinicialização acontece *depois* que a nova versão já está no
-disco. Então, se você recusar o encerramento, fica com um bundle atualizado ao
-lado de um processo que ainda roda o código antigo, até você mesmo reabrir o
-app. É isso que o botão Reabrir na linha representa.
+## O que o DuoUpdater verifica
 
-## Cinco verificações antes de qualquer coisa ser substituída
+O DuoUpdater verifica a atualização novamente antes de instalá-la. Ao substituir um app diretamente, confere a identidade dele. Se conseguir identificar a arquitetura do executável principal, verifica se este Mac é compatível com ela.
 
-**EdDSA**, quando o próprio app fornece uma chave pública. Alguns fabricantes
-publicam um feed sem assinatura; esses não são recusados de cara, só precisam
-passar sozinhos pelas verificações restantes. Um app que *de fato* publica uma
-chave precisa produzir uma assinatura válida — com uma exceção deliberada,
-abaixo.
+- **Assinaturas de desenvolvedores.** O DuoUpdater normalmente verifica a assinatura de código, o identificador assinado do app e a equipe de desenvolvimento. Uma mudança de equipe exige uma verificação específica da transferência de responsabilidade.
+- **Chaves de atualização e hashes.** Alguns apps usam uma chave de atualização confiável, como uma chave EdDSA do Sparkle. Para alguns apps sem assinatura do desenvolvedor, você pode permitir atualizações com um clique. Essas atualizações exigem que o hash SHA-256 do arquivo corresponda ao publicado pelo GitHub. A correspondência confirma a integridade do arquivo, mas não comprova quem o criou.
+- **Pacotes de instalação.** O DuoUpdater verifica a assinatura do pacote PKG e o destino da instalação. Ele não verifica a arquitetura de processador dos executáveis contidos no pacote.
 
-Depois, independentemente da fonte, quatro verificações no bundle baixado:
+O DuoUpdater pode pedir confirmação quando uma atualização tiver a possibilidade de exigir uma nova licença. A decisão depende do feed de versões e do sistema de numeração de versões do app.
 
-- **Assinatura Developer ID**, validada de forma estrita e até o fim — toda
-  arquitetura, código aninhado incluído, não só o bundle externo.
-- **Team ID**, que precisa corresponder ao do app sendo substituído.
-- **Identificador do bundle**, obtido da *assinatura*, e não do
-  `Info.plist`, então um plist reescrito não consegue burlar essa verificação.
-- **Arquitetura executável**, lida das fatias (slices) Mach-O reais. Um build que
-  este Mac não consegue abrir é recusado em vez de instalado e deixado
-  quebrado.
+## Quando os apps são encerrados
 
-Um download que resolve para um desenvolvedor diferente é recusado, não
-instalado.
+Após uma atualização manual, por padrão, o DuoUpdater solicita que o app em execução seja encerrado e reaberto. O DuoUpdater nunca força o encerramento. Você pode desativar a reabertura automática em **Ajustes → Geral** e reiniciar o app por conta própria mais tarde.
 
-A exceção: quando um fabricante troca sua chave de assinatura sem publicar um
-build de transição, a chave antiga deixa de conseguir validar qualquer coisa
-que ele publique. Em vez de deixar o app abandonado para sempre, uma
-assinatura EdDSA inválida é retida em vez de descartada, e a instalação ainda
-pode prosseguir **se as outras quatro verificações passarem** e o bundle
-baixado trouxer uma chave nova que valide o feed. As verificações de
-Developer ID e Team ID são o que sustenta a confiança nesse caso.
-
-## Atualizações de versão principal passam por um aviso
-
-Um salto para uma nova versão principal fica atrás de um aviso em vez de um
-botão de um clique só, porque para um app comercial isso pode exigir uma nova
-licença. Você decide; o DuoUpdater não decide por você tornando isso fácil.
-
-## Tudo é verificado de novo imediatamente antes de instalar
-
-Uma lista que ficou aberta por uma hora está desatualizada. Antes da troca, a
-verificação roda de novo, então uma instalação redundante nunca dispara contra
-um app que outra coisa já atualizou nesse meio-tempo.
-
-## Backups para reversão
-
-O bundle sendo substituído é mantido, e pode ser recolocado no lugar. O `duo
-backups` lista os pontos de reversão pela linha de comando; o app expõe a
-mesma coisa.
-
-## Detecção de reinicialização pendente
-
-Se um app foi atualizado no disco, mas ainda está rodando um build mais
-antigo — comparado via LaunchServices, não estimado —, isso aparece com uma
-ação **Reabrir** em vez de ser reportado como atualizado. A versão em disco
-e a versão em execução são dois fatos diferentes, e a linha diz qual dos dois
-está desatualizado.
+As **Atualizações automáticas** ficam desativadas por padrão. Quando ativadas, geralmente aguardam o fechamento do app. Se você também permitir que um app específico seja atualizado enquanto estiver aberto, o DuoUpdater poderá baixar e verificar a atualização, solicitar que o app seja encerrado **antes** de substituí-lo e depois reabri-lo. Isso pode acontecer enquanto você trabalha. Se o app se recusar a encerrar, a atualização fica pendente.

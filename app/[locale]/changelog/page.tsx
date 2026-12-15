@@ -1,30 +1,28 @@
-import type { Metadata } from "next";
+import type { Metadata, ResolvingMetadata } from "next";
 import { getTranslations } from "next-intl/server";
 
 import { localizedPath, LOCALES, type LocaleID } from "@/i18n/locales";
 import { readReleases } from "@/lib/changelog";
 import { RELEASES_URL } from "@/lib/release";
+import { contentMetadata } from "@/lib/site";
 
-export async function generateMetadata({
-  params,
-}: PageProps<"/[locale]/changelog">): Promise<Metadata> {
+export async function generateMetadata(
+  { params }: PageProps<"/[locale]/changelog">,
+  parent: ResolvingMetadata,
+): Promise<Metadata> {
   const locale = (await params).locale as LocaleID;
   const t = await getTranslations({ locale, namespace: "changelog" });
-  return {
-    title: t("title"),
-    description: t("description"),
-    // Unlike the docs, each language's changelog is its own text (the app's
-    // translated release notes), so each is canonical and they cross-link.
-    alternates: {
-      canonical: localizedPath(locale, "/changelog"),
-      languages: {
-        ...Object.fromEntries(
-          LOCALES.map((l) => [l.tag, localizedPath(l.id, "/changelog")]),
-        ),
-        "x-default": "/changelog",
-      },
+  // Unlike the docs, each language's changelog is its own text (the app's
+  // translated release notes), so each is canonical and they cross-link.
+  return contentMetadata(parent, t("title"), t("description"), {
+    canonical: localizedPath(locale, "/changelog"),
+    languages: {
+      ...Object.fromEntries(
+        LOCALES.map((l) => [l.tag, localizedPath(l.id, "/changelog")]),
+      ),
+      "x-default": "/changelog",
     },
-  };
+  });
 }
 
 export default async function ChangelogPage({ params }: PageProps<"/[locale]/changelog">) {

@@ -1,25 +1,31 @@
-<!-- title: duo komutu | summary: Aynı motor bir komut satırı aracı olarak, ve yarım bırakmayı reddettiği iki şey. | order: 5 -->
+<!-- title: duo komutu | summary: Terminal’de uygulamaları listeleyin, güncellemeleri denetleyin ve yükleyin. | order: 5 -->
 
-Aynı motorun bir komut satırı vardır. `duo`, gerçek `DuoUpdaterCore`'a bağlanır; bu yüzden aynı kaynakları aynı sırayla, aynı yükleme ilkesini ve menü çubuğuyla aynı yok sayma (ignore) ve atlama (skip) kurallarını kullanır — ikisi arasındaki bir anlaşmazlık, bir görüş farkı değil, bir hatadır.
+`duo` komutu, Mac uygulamasıyla aynı güncelleme altyapısını ve aynı yok sayma ve atlama listelerini kullanır. Kaynak kod deposunda `make cli` komutuyla derleme yapmak için Xcode ve Developer ID ile imzalama gerekir.
+
+## Bu Mac’i denetleme
 
 ```sh
-make cli          # → ~/.local/libexec/duo, ~/.local/bin/duo altında sembolik bağlantıyla
-
-duo list                     # ağa dokunmadan neyin yüklü olduğu
-duo check --json             # neyin güncellemesi olduğu, satır başına bir JSON nesnesi
-duo install Cursor           # birini uygula, ya da --all
-duo doctor                   # bu makinenin gerçekten bir şey yükleyip yükleyemeyeceği
-duo backups                  # geri alma noktalarını listele, ya da birini geri koy
+duo list
+duo check --source sparkle
+duo check --json
 ```
 
-`duo check` ve `duo list` ayrıca `--source sparkle,github,…` ve `--include-hidden` parametrelerini de alır. `duo ignore` ve `duo skip`, uygulamanın okuduğu tercihlerin aynısını yazar; bu yüzden bir şeyi birinde gizlemek diğerinde de gizler.
+`duo list`, yüklü uygulamaları ve araçları çevrimdışı olarak listeler. Yerel denetimlerde `--source` seçeneğini yalnızca `duo check` kabul eder. Birden fazla kaynağı `sparkle,github` örneğindeki gibi virgülle ayırın. Her iki komut da `--include-hidden` seçeneğini kabul eder.
 
-## Yarım bırakmak yerine reddettiği iki şey
+`duo check --json` çıktısı şema sürümü ve komutla başlar. Sonraki her satır bir uygulama veya araç hakkında bilgi verir. Bazı satırlar denetimin tamamlanamadığını bildirir.
 
-**App Store güncellemeleri.** Bu yol ya `SMAppService` kaydı bir uygulama paketi gerektiren ayrıcalıklı yardımcıya, ya da App Store.app'i süren Erişilebilirlik API'sine ihtiyaç duyar. Bir komut satırı aracının hiçbiri yoktur; bu yüzden yarı yolda başarısız olmak yerine bunu söyler.
+## Yükleme ve sorun giderme
 
-**Yükleme kilidini zorla almak.** Menü çubuğu uygulaması bir yükleme sırasındaysa, `duo` paketi elinin altından değiştirmek yerine çıkar ve kilidi kimin tuttuğunu adlandırır.
+```sh
+duo install Cursor
+duo doctor
+duo backups
+```
 
-## Bakım tarafı
+`Cursor` yerine bir uygulama veya araç adı yazın. App Store güncellemeleri için Mac uygulamasını kullanın. Başka bir yükleme işlemi kilidi tutuyorsa işlemin bitmesini bekleyin. `duo doctor` yükleme gereksinimlerini denetler, `duo backups` ise kaydedilen kopyaları listeler.
 
-`duo verify`, `duo triage` ve `duo reconcile`, elle yazılmış her tarifi (recipe) kendi canlı uç noktasına karşı tarar, bozulan bir tarifin neden bozulduğunu bir modele sorar ve sonucu sorunlara (issue) dönüştürür. Gece yapılan denetim bunu çalıştırır. Sıradan kullanım için gerekli değillerdir.
+## Linux makinesini denetleme
+
+`duo remote check`, paket güncellemelerini SSH üzerinden okur. `--host` seçeneğini belirtin. Ardından `--existing` ile uzak makinedeki CLI’ın mutlak yolunu veya `--manifest` ile yerel bildirim dosyasını belirtin. Paket yöneticisini seçmek için `--source apt` ya da `--source dnf5` kullanın.
+
+CLI’ı ayrı bir işlemle kopyalayıp doğrulayan `duo remote sync` komutu için `--host` ve `--manifest` seçenekleri gerekir. İki komut da sistem paketlerini yükseltmez. Komut söz diziminin tamamını görmek için `duo help` komutunu çalıştırın.

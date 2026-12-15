@@ -1,23 +1,21 @@
-import type { Metadata } from "next";
+import type { Metadata, ResolvingMetadata } from "next";
 import { getTranslations } from "next-intl/server";
 
 import { localizedPath, type LocaleID } from "@/i18n/locales";
 import { Link } from "@/i18n/navigation";
 import { docsAlternates, listDocs } from "@/lib/docs";
+import { contentMetadata } from "@/lib/site";
 
-export async function generateMetadata({
-  params,
-}: PageProps<"/[locale]/docs">): Promise<Metadata> {
+export async function generateMetadata(
+  { params }: PageProps<"/[locale]/docs">,
+  parent: ResolvingMetadata,
+): Promise<Metadata> {
   const locale = (await params).locale as LocaleID;
   const t = await getTranslations({ locale, namespace: "docs" });
-  return {
-    title: t("title"),
-    description: t("description"),
-    alternates: {
-      canonical: localizedPath(locale, "/docs"),
-      languages: await docsAlternates(),
-    },
-  };
+  return contentMetadata(parent, t("title"), t("description"), {
+    canonical: localizedPath(locale, "/docs"),
+    languages: await docsAlternates(),
+  });
 }
 
 export default async function DocsIndexPage({ params }: PageProps<"/[locale]/docs">) {

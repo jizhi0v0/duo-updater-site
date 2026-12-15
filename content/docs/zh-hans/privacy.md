@@ -1,47 +1,33 @@
-<!-- title: 隐私 | summary: 没有遥测、没有数据分析，只有一台匿名的更新服务器——以及四种会读取自身容器之外内容的情况。 | order: 4 -->
+<!-- title: 隐私 | summary: 哪些数据留在 Mac 上，更新请求会发给谁。 | order: 4 -->
 
-没有遥测，没有数据分析 SDK，属于我们自己的服务器只有一台：为 DuoUpdater 自身提供更新的那台，下文紧接着说明。每一次网络请求都直接发给被检查应用的厂商——或者发给 `api.github.com`、`formulae.brew.sh` 和 `xcodereleases.com`（Xcode 版本信息读取自这个由社区维护的索引站点），获取 Homebrew formula 图标的请求则发给下文列出的那些网站——而且除了请求本身需要的信息之外，不携带任何关于你的内容：唯一携带的是应用自身的版本号，好让厂商的订阅源能针对正确的渠道作答。
+DuoUpdater 未集成数据分析 SDK，也不发送遥测数据。它直接向开发者以及 Apple、GitHub、Homebrew 和 xcodereleases.com 等服务检查更新。接收方可能从请求中得知你使用的应用及其版本。
 
-**DuoUpdater 自身的更新检查。** 这台服务器是 `updates.duoupdater.app`，一个 [源代码完全公开](https://github.com/jizhi0v0/duo-updater/blob/main/workers/appcast/src/index.ts) 的 Cloudflare Worker。它粗略统计每天大约有多少台安装在检查更新，并且从设计上就无法知道是谁。请求就是 Sparkle 一直发送的那个，不带账号、设备 ID，也不带你的应用列表。它从不保存或记录你的 IP 地址：IP 只在内存里用一次，用来从 65,536 个桶里选出一个，每个桶由数万个地址共享，而且桶每天都会变。每天夜里，这些桶会被汇总成每个 DuoUpdater 版本的一个数字，然后删除。不记录国家，不记录位置，也没有我们自己的日志。和此前的 GitHub 一样，Cloudflare 在传送请求时能看到它的 IP，并会为这个域名保留自己的请求日志，在我们的套餐下无法关闭；我们不会导出或查询它。
+## DuoUpdater 自身的更新
 
-**Homebrew formula 图标。** 对于应用没有自带标志的 formula，“CLI”标签页中的 Homebrew 分组会显示该 formula 自己的图标，在它那一行第一次出现时获取。只会向项目自己发布了图标的地方请求：formula 的主页（先找页面里的图标链接，再找 `/favicon.ico`，而且只限主页自身所在的主机或其子域名：指向 CDN 或其他主机的链接会被跳过，重定向到别处也不会跟随），或者，对于托管在 GitHub 上的项目，请求 `api.github.com/users/<owner>`，并在所有者是组织时请求它在 `avatars.githubusercontent.com` 上的头像。个人的头像绝不会被获取，也不会向代码托管网站（SourceForge、GitLab 之类）发出请求。因此，上述每个网站以及 GitHub 都能知道它们的某个 formula 安装在你的 Mac 上。图标缓存在磁盘上；对于没有图标的 formula，一周内不会再次请求。
+`updates.duoupdater.app` 提供更新和发布说明。只有检查 DuoUpdater 自身更新的请求会用于估算每日活跃安装量。这些请求包含 DuoUpdater 的版本号，不含账号、设备标识符或已安装应用列表。
 
-有四件事值得明确说一说，因为它们涉及读取我们自身容器之外的内容。
+[开源更新服务](https://github.com/jizhi0v0/duo-updater/blob/main/workers/appcast/src/index.ts)在内存中根据你的 IP 地址，将请求归入 65,536 个分组之一，分组规则每天更换。服务按版本保留每日估算结果，随后丢弃分组数据，不记录你的 IP 地址。Cloudflare 负责处理连接，并保留自己的请求日志。
 
-**CleanShot X。** 如果安装了它，会从它的偏好设置中读取 `activationKey`，用来请求 CleanShot 自己的更新程序所使用的个性化 appcast。没有这个密钥，CleanShot 的订阅源会报告试用渠道的版本，届时你收到的更新提示会是你根本装不了的。这个密钥只会发送给 `legit.maketheweb.io`，绝不会写入日志，也不会被写入 HTTP 磁盘缓存。
+## 应用和账号数据
 
-**TablePlus。** 会读取它的 `IsReceiveBetaBuild` 偏好设置，好让检测运行在应用自己设置的那个渠道上。如果存在许可证文件（`.licensemac`）——只检查它是否存在——会读取 TablePlus URL 缓存（`Cache.db`）的一份临时副本，从中找到缓存的 `licenses/devices` 响应，并且只取出其中的“更新截止日期”，用来排除许可证已不再覆盖的版本。这份响应里还有一个设备 ID，不会被使用，也不会被保存。在那里读到的任何内容都不会离开这台 Mac。
+- **TestFlight** — 开启检查并授予完全磁盘访问权限后，DuoUpdater 会读取可用的构建版本，并查看本地账号记录以确认 App Store 登录状态。登录状态仅保留在你的 Mac 上。如果有更新的 iPhone 或 iPad 测试版，DuoUpdater 可以将 TestFlight 缓存的账号和会话信息以及对应的请求头读入内存。这些信息只会发送到 `testflight.apple.com`，用于检查该构建版本的兼容性。
+- **GitHub** — DuoUpdater 优先使用你保存的令牌。如果未保存令牌，且开启了**设置 → GitHub → 使用 GitHub CLI 的登录**，DuoUpdater 会依次尝试 `GITHUB_TOKEN`、`GH_TOKEN` 和 `gh auth token`。令牌只会发送到 `api.github.com`。
+- **CleanShot X** — 激活密钥只会发送到 `legit.maketheweb.io`，用于检查你的许可证适用的更新渠道。DuoUpdater 不会将密钥写入日志或 HTTP 磁盘缓存。
+- **TablePlus** — DuoUpdater 会读取测试版偏好设置。如果存在许可证文件，还会在应用本地缓存的临时副本中查询许可证涵盖的更新截止日期。这些信息仅保留在你的 Mac 上。
+- **Xcode** — 如果你要登录以下载 Xcode，DuoUpdater 会在应用内打开 Apple 的登录页面。密码和验证码直接发送给 Apple。DuoUpdater 将会话 Cookie 保存在钥匙串和自身的网页数据存储中，用于向 Apple 发出请求。它每小时检查一次会话，并可尝试在后台续期。你可以在**设置 → Xcode**中关闭**在后台续期会话**，或选择**退出登录并清除**。
 
-**GitHub。** 为了把 API 请求限制从每小时 60 次提高到 5,000 次，会从 `GITHUB_TOKEN` / `GH_TOKEN` 中取一个令牌，取不到就改用 `gh auth token`。它只会发送给 `api.github.com`，一旦重定向离开这个域名，令牌就会被剥离。
+DuoUpdater 将你保存的 GitHub 令牌和 Alcove 许可证存放在本地钥匙串中，不通过 iCloud 同步。如果你已配置 Alcove 许可证，DuoUpdater 会在请求 Alcove 更新服务时使用许可证和激活信息。
 
-**你的 App Store 登录信息。** 每次读取 TestFlight 的数据时，都会读取系统账户数据库中的一项内容：当前 App Store 账户的媒体类型里是否包含 App Store。这决定了此刻能不能向你提供 TestFlight 测试版，也避免“刷新”按钮仅仅为了让你登录而去启动 TestFlight。除此之外不会读取任何其他信息——没有 Apple ID，没有姓名，没有任何标识符——而且从那里读到的内容不会离开这台 Mac。
+显示开发者网站上的发布说明时，DuoUpdater 使用临时网页数据存储。Homebrew 工具图标可能来自项目网站或 GitHub 组织头像。获取图标时，接收方可能得知你安装了哪个工具。
 
-## 你的 Apple Developer 登录信息（Xcode）
+安装失败记录保存在本机，默认保留 30 天。你可以在**设置 → 诊断**中查看报告，自行决定是否分享。
 
-Xcode 的测试版和候选发布版只从 Apple 的开发者网站下载，需要你的 Apple ID。如果你在“设置 → Xcode”里选择登录，登录过程发生在应用内嵌的 Apple 自家页面上：你的密码和双重认证代码直接发给 Apple，应用本身不会读取它们。应用保留的是登录后产生的会话——也就是 Apple 设置的那些 `apple.com` cookie——保存在钥匙串和应用自己的网页数据存储中，这样重新打开应用不会把你登出。这些 cookie 只会发送给 `*.apple.com`：用于下载 Xcode，在“设置 → Xcode”中打开或刷新时读取 Apple 的 Xcode 下载列表，以及每隔一小时向 Apple 确认会话是否仍然有效。它们的值绝不会写入日志；日志中只会记录 Apple 返回的 cookie 名称。“设置 → Xcode → 退出登录并清除”会把它们连同“受信任设备” cookie 一起删除，这样下次登录时就会重新要求输入验证码。
+## 远程主机
 
-Apple 会在几个小时后自行结束这个会话——我们测得的时间大约是八小时。当应用发现会话已经结束时（在每小时一次的检查中，或者在你开始下载 Xcode 时），它会在同一个网页数据存储里、以隐藏方式加载一次 Apple 的登录页面。如果 Apple 仍然认得这台 Mac 的登录状态，就会在不需要你输入密码的情况下返回一个新的会话。不会出现任何窗口，也不会输入任何内容；如果 Apple 要求输入密码，这个页面会在 30 秒后被放弃，Xcode 那一行会要求你重新登录。这种情况每次会话结束时最多发生一次，你也可以在“设置 → Xcode → 在后台续期会话”中关闭它。
+添加 Linux 主机后，DuoUpdater 会通过 SSH 检查 APT 或 DNF5 软件包。本地偏好设置会保存主机地址、端口，以及你选填的 SSH 密钥文件路径。SSH 通过该路径读取密钥。你可以为每台主机单独关闭后台检查。复制 Linux CLI 前，DuoUpdater 会先征得你的同意。检查软件包时不会安装或升级系统软件包。
 
-## 凭据始终留在钥匙串中
+## 本网站
 
-任何你自己输入的内容——GitHub 令牌、Alcove 许可证、上面提到的 Apple Developer 会话——都以 `AfterFirstUnlockThisDeviceOnly` 的方式存储在登录钥匙串中。不会同步到 iCloud，也不会写入 plist 文件。
+[Vercel Web Analytics](https://vercel.com/docs/analytics/privacy-policy) 使用网址、来源页面、大致位置、浏览器和设备等数据统计访问情况。访客标识符会在 24 小时后丢弃。
 
-## 厂商页面不会留下 cookie
-
-只能以厂商自己的网页形式展示的发布说明，会在一个使用非持久化数据存储的 `WKWebView` 中渲染，所以厂商的 cookie 不会在重新打开应用后留存。唯一的例外是上文说到的 Apple Developer 登录——它的窗口以及那个隐藏的续期页面——会刻意保留会话。
-
-## 关于这个网站
-
-以上说的都是这个应用。你正在阅读的这个网页是另一回事，它确实会收集一些东西，所以有必要在这里说清楚，而不是让你从应用的行为去推断。
-
-这个网站运行着两个脚本，都来自 Vercel，都是第一方脚本。
-
-**Vercel Web Analytics** 统计页面访问量。根据 Vercel 自己的文档，它会为每次访问记录：时间、URL 及其路由模式、来源页面、经过筛选的查询参数、大致地理位置（国家、地区、城市）、带版本号的浏览器和操作系统，以及设备类型。
-
-**Vercel Speed Insights** 测量页面在你这边实际加载的速度。根据 Vercel 自己的文档，每次测量都携带：URL 及其路由模式、所报告的 Web Vital 指标及其归属的元素（一个 CSS 选择器，例如 `html>body img.header`）、网络连接类型（`4g`、`3g` 等）、浏览器、设备类型和设备操作系统、以两字母代码表示的国家、测量所用软件包的版本，以及事件被接收到的时间。注意这里的位置信息更粗略：只到国家一级，而 Analytics 会细到城市。
-
-这两个脚本都不做的事：没有第三方 cookie。Analytics 通过一个由请求本身派生出的哈希值来识别访客，而不是靠存在你机器上的任何东西，并且这个身份会在 24 小时后被丢弃——所以它无法跨网站追踪你，也无法还原你一周前在这里做过什么。Speed Insights 根本没有访客身份这回事；Vercel 声明它不收集也不存储任何能够跨页面还原浏览会话的信息，而且这两个功能都不会把数据点与 IP 地址绑定。
-
-除此之外没有别的了。没有广告网络，没有会话录制，也没有任何第三方脚本。下载按钮直接链接到 GitHub，发布说明则来自这个网站自己仓库里的一个文件。
-
-如果你不想被这样测量，任何内容拦截器都能屏蔽这两个脚本，网站在没有它们的情况下也照常运作，没有任何区别。
+[Vercel Speed Insights](https://vercel.com/docs/speed-insights/privacy-policy) 用于衡量页面性能，收集的数据包括网址、受影响的页面元素、设备、连接类型和所在国家或地区。这两个脚本均无需第三方 Cookie。即使屏蔽两个脚本，网站仍可正常使用。

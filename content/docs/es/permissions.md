@@ -1,76 +1,22 @@
-<!-- title: Permisos | summary: Qué te pedirá macOS, qué te da cada uno y qué pierdes si lo rechazas. | order: 3 -->
+<!-- title: Permisos | summary: Qué permisos de macOS necesitas según las funciones que uses. | order: 3 -->
 
-macOS pide algunos permisos la primera vez que se necesitan, y para uno de ellos
-no llega a pedirlo nunca. **Nada de esto hace falta para ver tus apps**: la
-lista, las comprobaciones de versión y las notas de la versión funcionan con
-todo denegado. A continuación se explica qué te da cada permiso, para cuáles de
-tus apps importa, y qué te cuesta prescindir de él. Los apartados de Acceso
-total al disco y Automatización se midieron en macOS 27 con una app a la que no
-se le había concedido nada.
+Puedes consultar tus apps y comprobar la mayoría de las versiones sin conceder permisos adicionales. Consulta el estado de los permisos en **Ajustes → Diagnóstico**.
 
-## Acceso total al disco — solo para betas de TestFlight y CotEditor
+## Acceso total al disco
 
-macOS nunca pide este: eres tú quien añade DuoUpdater en **Ajustes del Sistema →
-Privacidad y seguridad → Acceso total al disco**. Como la app está firmada con
-una identidad estable, la concesión sobrevive a todas las actualizaciones
-futuras. Solo importa si tienes alguna de estas:
+Concede este permiso en **Ajustes del Sistema → Privacidad y seguridad → Acceso total al disco** si necesitas las siguientes comprobaciones.
 
-- **Una beta instalada desde TestFlight.** DuoUpdater lee las compilaciones que
-  TestFlight te ofrece a partir de los propios registros de TestFlight. Sin
-  este permiso, la beta sigue reconociéndose, pero su fila muestra un signo de
-  interrogación en lugar de la última compilación.
-- **CotEditor.** Guarda su canal de actualizaciones dentro de su contenedor de
-  sandbox. Sin este permiso, CotEditor se comprueba contra sus versiones
-  estables aunque lo hayas configurado para versiones preliminares; una versión
-  preliminar que ya tengas instalada se sigue reconociendo por su número de
-  versión.
+- **TestFlight.** En **Ajustes → General**, elige cuándo buscar versiones beta. Si desactivas la búsqueda, DuoUpdater omite la comprobación. Si la activas sin conceder acceso, no podrá leer las compilaciones disponibles. Las compilaciones incompatibles tienen un aviso aparte. Para mantener los resultados al día, DuoUpdater puede abrir TestFlight en segundo plano.
+- **Clash Mi, CotEditor y Open Screen Sharing.** Este permiso permite a DuoUpdater leer el canal de actualización guardado. Sin él, las comprobaciones suelen seguir el canal de versiones estables. DuoUpdater aún puede reconocer una versión preliminar de CotEditor por su número de versión.
 
-Nada más de lo que DuoUpdater revisa necesita este permiso. El canal de
-publicación de Fork, TablePlus, OrbStack, IINA, Tailscale, CleanShot y las
-demás apps que reconoce, tu región de la App Store y los archivos bajo
-Application Support se leen todos sin él.
+## Instalación de apps
 
-Sin Acceso total al disco, DuoUpdater ni siquiera intenta esas dos lecturas:
-cualquier intento se rechazaría, y en macOS 27 una lectura de TestFlight
-rechazada muestra un aviso de «Data Access Blocked» (acceso a los datos
-bloqueado). Si tienes una beta de TestFlight o CotEditor, abrir el menú explica
-para qué sirve el permiso y dónde concederlo: una vez, y otra más solo si
-aparece otra app así. La ventana de bienvenida y **Ajustes → Diagnóstico**
-siempre muestran si está concedido, con un botón que abre el lugar correcto en
-Ajustes del Sistema. Tocar el signo de interrogación en una fila de TestFlight
-explica por qué está ahí, y ofrece el mismo botón cuando falta el permiso. Un
-CotEditor estable lleva un pequeño candado junto a su nombre que hace lo mismo.
+- **Gestión de apps** permite a DuoUpdater reemplazar apps instaladas fuera de la App Store. Si macOS bloquea el reemplazo, concede el permiso en Privacidad y seguridad y vuelve a intentarlo.
+- **Asistente en segundo plano.** Autorízalo en **Ajustes del Sistema → General → Ítems de inicio y extensiones** para realizar descargas completas de la App Store. También puede instalar archivos PKG compatibles. Sin esta autorización, es posible que el paquete se abra en el Instalador.
+- **Accesibilidad** permite a DuoUpdater usar la lista de actualizaciones de la App Store para las apps con restricciones regionales y cerrar las ventanas del Instalador. Las descargas completas habituales no requieren este permiso. El método incremental experimental también lo usa y está oculto de forma predeterminada.
 
-## Gestión de las apps — necesaria para instalar cualquier cosa
+DuoUpdater puede cerrar y volver a abrir apps sin permiso de Automatización. Homebrew puede pedirte por separado permiso para controlar una app cuando un cask solicita que se cierre.
 
-Sustituir una app en `/Applications` que puso ahí otro instalador depende de
-este permiso, y macOS no ofrece ninguna API para pedirlo con antelación, así que
-la primera instalación dispara el aviso del sistema. Recházalo y la detección
-sigue funcionando; las instalaciones fallan, y DuoUpdater te abre el ajuste
-correspondiente.
+## Notificaciones
 
-## Notificaciones — totalmente opcional
-
-Se piden al arrancar, solo para avisarte de que se encontraron actualizaciones y
-para el contador de la insignia del Dock. Ten en cuenta que la insignia necesita
-específicamente el interruptor **Globos**, no basta con las alertas: con
-Globos desactivado, el contador se descarta en silencio aunque las
-notificaciones sí aparezcan.
-
-## Asistente en segundo plano — para las actualizaciones de la App Store
-
-Las actualizaciones de la App Store se ejecutan mediante un elemento en segundo
-plano que macOS te pide aprobar una vez, en **Ítems de inicio y extensiones**. Sin él, las actualizaciones de la App Store fallan y DuoUpdater
-te dice dónde activarlo.
-
-## Accesibilidad — no hace falta de forma predeterminada
-
-Se usa si cambias las instalaciones de la App Store a la vía por interfaz
-gráfica en Ajustes, y para cerrar la ventana del Instalador tras actualizar un
-paquete; sin este permiso, esa ventana se queda abierta para que la cierres tú.
-La vía predeterminada para la App Store usa una descarga completa y no pide
-nada más.
-
-## Automatización — no se solicita
-
-Cerrar y volver a abrir una app después de actualizarla no lo pide.
+Las notificaciones son opcionales. Pueden avisarte de actualizaciones, informarte de los resultados y pedirte que cierres o vuelvas a abrir una app. Si quieres ver el recuento en el icono del Dock, activa los globos en los ajustes de notificaciones de macOS.

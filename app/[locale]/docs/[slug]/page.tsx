@@ -1,10 +1,11 @@
-import type { Metadata } from "next";
+import type { Metadata, ResolvingMetadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 
 import { localizedPath, type LocaleID } from "@/i18n/locales";
 import { Link } from "@/i18n/navigation";
 import { docsAlternates, listDocs, readDoc } from "@/lib/docs";
+import { contentMetadata } from "@/lib/site";
 
 type Params = { params: Promise<{ locale: string; slug: string }> };
 
@@ -12,19 +13,18 @@ export async function generateStaticParams() {
   return (await listDocs()).map((doc) => ({ slug: doc.slug }));
 }
 
-export async function generateMetadata({ params }: Params): Promise<Metadata> {
+export async function generateMetadata(
+  { params }: Params,
+  parent: ResolvingMetadata,
+): Promise<Metadata> {
   const { locale, slug } = await params;
   try {
     const { doc } = await readDoc(slug, locale);
-    return {
-      title: doc.title,
-      description: doc.summary,
-      alternates: {
-        // A language still showing the English text points back at it.
-        canonical: localizedPath(doc.lang ? "en" : (locale as LocaleID), `/docs/${slug}`),
-        languages: await docsAlternates(slug),
-      },
-    };
+    return contentMetadata(parent, doc.title, doc.summary, {
+      // A language still showing the English text points back at it.
+      canonical: localizedPath(doc.lang ? "en" : (locale as LocaleID), `/docs/${slug}`),
+      languages: await docsAlternates(slug),
+    });
   } catch {
     return {};
   }

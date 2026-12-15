@@ -1,3 +1,5 @@
+import type { Metadata, ResolvingMetadata } from "next";
+
 export const SITE = {
   name: "DuoUpdater",
   // The spelling people type when they read the name aloud. Only the home page's
@@ -13,3 +15,25 @@ export const SITE = {
   tagline:
     "A macOS menu-bar app that finds updates for the apps you already have, and installs them the way each app expects to be updated.",
 } as const;
+
+export async function contentMetadata(
+  parent: ResolvingMetadata,
+  title: string,
+  description: string,
+  alternates: { canonical: string; languages: Record<string, string> },
+): Promise<Metadata> {
+  const { openGraph } = await parent;
+  return {
+    title,
+    description,
+    alternates,
+    openGraph: {
+      type: "website",
+      siteName: SITE.name,
+      title: `${title} — ${SITE.name}`,
+      description,
+      url: alternates.canonical,
+      images: openGraph?.images,
+    },
+  };
+}

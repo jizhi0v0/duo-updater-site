@@ -1,37 +1,31 @@
-<!-- title: The duo command | summary: The same engine as a command-line tool, and the two things it refuses to half-do. | order: 5 -->
+<!-- title: The duo command | summary: List apps, check for updates and install from Terminal. | order: 5 -->
 
-The same engine has a command line. `duo` links the real `DuoUpdaterCore`, so it
-uses the same sources in the same order, the same install policy, and the same
-ignore and skip rules as the menu bar — a disagreement between the two is a bug,
-not a difference of opinion.
+The `duo` command shares the Mac app’s update engine and its ignore and skip lists. Building it with `make cli` from the source repository requires Xcode and Developer ID signing.
+
+## Check this Mac
 
 ```sh
-make cli          # → ~/.local/libexec/duo, symlinked at ~/.local/bin/duo
-
-duo list                     # what's installed, without touching the network
-duo check --json             # what has an update, one JSON object per line
-duo install Cursor           # apply one, or --all
-duo doctor                   # whether this machine can actually install anything
-duo backups                  # list rollback points, or put one back
+duo list
+duo check --source sparkle
+duo check --json
 ```
 
-`duo check` and `duo list` also take `--source sparkle,github,…` and
-`--include-hidden`. `duo ignore` and `duo skip` write the same preferences the
-app reads, so hiding something in one hides it in the other.
+`duo list` lists installed apps and tools offline. For local checks, only `duo check` accepts `--source`. Separate multiple sources with commas, as in `sparkle,github`. Both commands accept `--include-hidden`.
 
-## Two things it refuses rather than half-doing
+The output of `duo check --json` starts with the schema version and command. Each subsequent line describes an app or tool. Some rows report an incomplete check.
 
-**App Store updates.** That route needs either the privileged helper — whose
-`SMAppService` registration requires an app bundle — or the Accessibility API
-driving App Store.app. A command-line tool has neither, so it says so instead of
-failing part-way through.
+## Install and troubleshoot
 
-**Taking the install lock by force.** If the menu-bar app is mid-install, `duo`
-exits and names the holder rather than swapping a bundle out from underneath it.
+```sh
+duo install Cursor
+duo doctor
+duo backups
+```
 
-## The maintenance side
+Replace `Cursor` with an app or tool name. Use the Mac app for App Store updates. If another install holds the lock, wait for it to finish. `duo doctor` checks installation requirements and `duo backups` lists saved copies.
 
-`duo verify`, `duo triage` and `duo reconcile` sweep every hand-written recipe
-against its live endpoint, ask a model why a broken one broke, and turn the
-result into issues. That is what the nightly check runs. They are not needed for
-ordinary use.
+## Check a Linux host
+
+`duo remote check` reads package updates over SSH. Supply `--host` and either `--existing` with the absolute path to the remote CLI or `--manifest` with the local manifest file. Choose `--source apt` or `--source dnf5` to select the package manager.
+
+`duo remote sync` requires `--host` and `--manifest` to copy and verify the CLI separately. Neither command upgrades system packages. Run `duo help` for the full syntax.

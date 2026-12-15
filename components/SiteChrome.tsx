@@ -54,9 +54,7 @@ export default async function SiteChrome({
         <footer className="site-footer">
           <div className="wrap">
             <span className="spacer">
-              {/* Scoped to the app on purpose. Sitting in a footer, an unqualified
-                  "no analytics" reads as a claim about the page you are on — which
-                  would quietly become untrue the day this site gains any. */}
+              {/* The footer’s privacy claim covers the Mac app and its update service. */}
               {typeset(locale, t("footer.appClaim"))}
             </span>
             <a href={`https://github.com/${REPO}`}>{t("footer.source")}</a>
@@ -66,12 +64,8 @@ export default async function SiteChrome({
           </div>
         </footer>
       </div>
-      {/* Aggregate page counts only — see /docs/privacy for what it records.
-          Kept out of the footer's claim on purpose: that sentence is scoped to
-          the app, which still talks to no server of ours. */}
+      {/* /docs/privacy covers both website scripts, Analytics and Speed Insights. */}
       <Analytics />
-      {/* Core Web Vitals from real loads. Same disclosure rule as Analytics
-          above: it is a script we ship, so /docs/privacy names it. */}
       <SpeedInsights />
     </>
   );

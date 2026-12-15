@@ -606,6 +606,13 @@ pre code {
   overflow-x: auto;
 }
 
+.table-scroll :not(pre) > code {
+  display: inline-block;
+  max-width: 100%;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
 /* ---------- docs index ---------- */
 
 .doc-list {

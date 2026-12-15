@@ -1,40 +1,31 @@
-<!-- title: O comando duo | summary: O mesmo motor como ferramenta de linha de comando, e as duas coisas que ele se recusa a fazer pela metade. | order: 5 -->
+<!-- title: O comando duo | summary: Liste apps, verifique atualizações e instale-as pelo Terminal. | order: 5 -->
 
-O mesmo motor tem uma linha de comando. O `duo` é vinculado ao
-`DuoUpdaterCore` de verdade, então ele usa as mesmas fontes na mesma ordem, a
-mesma política de instalação e as mesmas regras de ignorar e pular que a
-barra de menus — uma divergência entre os dois é um bug, não uma diferença de
-opinião.
+O comando `duo` usa o mesmo mecanismo de atualização do app para Mac e compartilha com ele as listas de apps ignorados e versões puladas. Para compilá-lo com `make cli` a partir do repositório do código-fonte, você precisa do Xcode e de uma assinatura Developer ID.
+
+## Verifique este Mac
 
 ```sh
-make cli          # → ~/.local/libexec/duo, com um link simbólico em ~/.local/bin/duo
-
-duo list                     # o que está instalado, sem tocar na rede
-duo check --json             # o que tem atualização, um objeto JSON por linha
-duo install Cursor           # aplica uma, ou --all
-duo doctor                   # se esta máquina realmente consegue instalar algo
-duo backups                  # lista os pontos de reversão, ou recoloca um no lugar
+duo list
+duo check --source sparkle
+duo check --json
 ```
 
-`duo check` e `duo list` também aceitam `--source sparkle,github,…` e
-`--include-hidden`. `duo ignore` e `duo skip` gravam as mesmas preferências que
-o app lê, então esconder algo num deles esconde no outro também.
+`duo list` lista os apps e as ferramentas instalados sem acessar a internet. Nas verificações locais, apenas `duo check` aceita `--source`. Separe várias fontes com vírgulas, como em `sparkle,github`. Ambos os comandos aceitam `--include-hidden`.
 
-## Duas coisas que ele se recusa a fazer pela metade
+A saída de `duo check --json` começa com a versão do esquema e o comando. Cada linha seguinte descreve um app ou uma ferramenta. Algumas linhas indicam que a verificação ficou incompleta.
 
-**Atualizações da App Store.** Esse caminho precisa do auxiliar privilegiado
-— cujo registro via `SMAppService` exige um bundle de app — ou da API de
-Acessibilidade controlando o App Store.app. Uma ferramenta de linha de
-comando não tem nenhum dos dois, então ela avisa isso em vez de falhar no
-meio do caminho.
+## Instale e resolva problemas
 
-**Tomar a trava de instalação à força.** Se o app da barra de menus está no
-meio de uma instalação, o `duo` encerra e diz quem está segurando a trava, em
-vez de trocar um bundle debaixo dele.
+```sh
+duo install Cursor
+duo doctor
+duo backups
+```
 
-## O lado de manutenção
+Substitua `Cursor` pelo nome de um app ou de uma ferramenta. Para atualizações da App Store, use o app para Mac. Se outra instalação estiver bloqueando a operação, aguarde até que ela termine. `duo doctor` verifica os requisitos de instalação e `duo backups` lista as cópias salvas.
 
-`duo verify`, `duo triage` e `duo reconcile` varrem cada receita escrita à mão
-contra seu endpoint em produção, perguntam a um modelo por que uma receita quebrada
-deixou de funcionar, e transformam o resultado em issues. É isso que a verificação
-noturna roda. Eles não são necessários para o uso comum.
+## Verifique um host Linux
+
+`duo remote check` consulta atualizações de pacotes via SSH. Informe `--host` e escolha entre `--existing` com o caminho absoluto da CLI no host remoto ou `--manifest` com o arquivo de manifesto local. Use `--source apt` ou `--source dnf5` para selecionar o gerenciador de pacotes.
+
+`duo remote sync` exige `--host` e `--manifest` para copiar e verificar a CLI em uma operação separada. Nenhum dos dois comandos atualiza pacotes do sistema. Execute `duo help` para consultar a sintaxe completa.

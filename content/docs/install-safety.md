@@ -1,67 +1,23 @@
-<!-- title: Install safety | summary: What is checked before an app is replaced, and what is deliberately never done. | order: 2 -->
+<!-- title: Install safety | summary: What gets verified, when an app may close and how to keep a rollback copy. | order: 2 -->
 
-Owning the install is what makes these checks possible. Every one of them is a
-thing that can go wrong when software replaces other software on your Mac.
+## Keep a copy before updating
 
-## It never force-quits a running app
+**Backups are off by default for new users.** Turn them on in **Settings → Backups** before updating. Some upgrades also offer a one-time backup. A backup covers the app itself. Your documents, settings and databases need their own backups.
 
-The installer never quits anything. Restarting an updated app is a separate
-step, on by default and switchable off in Settings — and when it runs, the quit
-is a plain `terminate()`. The app runs its own save prompts and can refuse. One
-that refuses is left running and keeps a **Relaunch** button, so unsaved work is
-never at risk from a forced exit.
+Find saved copies in the app or with `duo backups`. Some Homebrew and App Store installs create a temporary copy for recovery if installation fails. It is removed after a successful install.
 
-Worth knowing: the restart happens *after* the new version is already on disk. So
-if you decline the quit, you have an updated bundle sitting beside a process
-still running the old code, until you relaunch it yourself. That is what the
-Relaunch button on the row means.
+## What DuoUpdater checks
 
-## Five checks before anything is replaced
+DuoUpdater rechecks the update before installing. For direct replacements, it verifies the app’s identity. If it can read the main executable’s processor architecture, it checks that this Mac supports it.
 
-**EdDSA**, when the app itself supplies a public key. Some vendors ship an
-unsigned feed; those are not refused outright, they simply have to clear the
-remaining checks on their own. An app that *does* publish a key must produce a
-valid signature — with one deliberate exception, below.
+- **Developer signatures.** DuoUpdater normally checks the code signature, signed app identifier and developer team. A change of team needs a specifically verified handover.
+- **Update keys and hashes.** Some apps use a trusted update key, such as a Sparkle EdDSA key. For some apps without a developer signature, you can allow one-click updates. These require a match with the SHA-256 hash published by GitHub. A match confirms the file’s integrity but cannot prove who built it.
+- **Installer packages.** DuoUpdater checks the PKG signature and installation destination. It does not check the processor architecture of the executables inside the package.
 
-Then, regardless of source, four checks on the downloaded bundle:
+An upgrade that may need a new licence can prompt for confirmation. The decision depends on the release feed and the app’s versioning scheme.
 
-- **Developer ID signature**, validated strictly and all the way down — every
-  architecture, and nested code included, not just the outer bundle.
-- **Team ID**, which has to match the app being replaced.
-- **Bundle identifier**, taken from the *signature* rather than from the
-  `Info.plist`, so a rewritten plist cannot talk its way past this.
-- **Runnable architecture**, read from the real Mach-O slices. A build this Mac
-  cannot launch is refused rather than installed and left broken.
+## When apps quit
 
-A download that resolves to a different developer is refused, not installed.
+After a manual update, DuoUpdater normally asks a running app to quit, then reopens it. If the app refuses to quit, it stays open. You can turn off automatic relaunch in **Settings → General** and restart the app later.
 
-The exception: when a vendor rotates its signing key without shipping a
-transition build, the old key can no longer validate anything they publish. Rather
-than stranding the app forever, an invalid EdDSA signature is held rather than
-thrown, and the install may still proceed **if the other four checks pass** and
-the downloaded bundle carries a new key that validates the feed. The Developer ID
-and Team ID gates are what carry the trust in that case.
-
-## Major version upgrades are gated
-
-A jump to a new major version is put behind a warning rather than a one-click
-button, because for a commercial app it may need a new licence. You decide;
-DuoUpdater does not decide for you by making it easy.
-
-## Everything is re-checked immediately before installing
-
-A list that has been sitting open for an hour is stale. Before the swap, the
-check runs again, so a redundant install never fires against an app that was
-already updated by something else in the meantime.
-
-## Rollback backups
-
-The bundle being replaced is kept, and can be put back. `duo backups` lists the
-rollback points from the command line; the app exposes the same thing.
-
-## Restart detection
-
-If an app was updated on disk but is still running an older build — compared via
-LaunchServices, not guessed — it is surfaced with a **Relaunch** action rather
-than being reported as up to date. The version on disk and the version running
-are two different facts, and the row tells you which one is stale.
+**Automatic updates** are off by default. When enabled, they normally wait until the app is closed. If you also allow a specific running app to update, DuoUpdater can download and verify the update, ask the app to quit **before** replacing it, then reopen it. This can happen while you’re working. If the app refuses to quit, the update waits.

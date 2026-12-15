@@ -10,7 +10,7 @@
     "menu": "選單"
   },
   "footer": {
-    "appClaim": "此 App 不傳送任何遙測資料，我們自己的伺服器只有一台，只做匿名的安裝計數。Apple Silicon，macOS 15 以上。",
+    "appClaim": "DuoUpdater 不傳送遙測資料，僅透過自身的更新檢查匿名估算活躍安裝數。Apple Silicon · macOS 15 以上版本",
     "source": "原始碼",
     "releases": "發行版本",
     "licence": "授權條款",
@@ -70,8 +70,8 @@
   },
   "docs": {
     "title": "文件",
-    "description": "DuoUpdater 如何判斷哪些 App 有更新、取代 App 之前會檢查什麼，以及 macOS 會向你要求哪些權限。",
-    "intro": "如何判斷哪些 App 有更新、取代 App 之前會檢查什麼，以及 macOS 會向你要求哪些權限。",
+    "description": "Mac App 更新、備份、權限、隱私與 duo 指令使用指南。",
+    "intro": "瞭解更新方式、App 所需的權限，以及如何使用命令列。",
     "allDocs": "所有文件",
     "inEnglish": "此頁面尚未翻譯，以英文顯示。"
   }

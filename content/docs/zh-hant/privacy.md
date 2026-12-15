@@ -1,47 +1,31 @@
-<!-- title: 隱私 | summary: 沒有遙測、沒有分析，只有一台匿名的更新伺服器——以及四個會讀取我們自己容器之外資料的情況。 | order: 4 -->
+<!-- title: 隱私 | summary: 瞭解哪些資料會留在 Mac 上，以及誰會收到更新請求。 | order: 4 -->
 
-沒有遙測、沒有分析 SDK，我們自己的伺服器只有一台：為 DuoUpdater 自身提供更新的那台，下文緊接著說明。每一個網路請求都直接送往被檢查的那個 App 的廠商——或是送往 `api.github.com`、`formulae.brew.sh` 和 `xcodereleases.com`（讀取 Xcode 版本資訊的社群維護索引），取得 Homebrew formula 圖示的請求則送往下方列出的那些網站——而且除了請求本身所需要的內容之外，不會夾帶任何關於你的資訊：只有 App 自己的版本號，好讓廠商的 feed 能針對正確的通道作答。
+DuoUpdater 未整合分析 SDK，也不傳送遙測資料。它會直接向開發者以及 Apple、GitHub、Homebrew 和 xcodereleases.com 等服務檢查更新。對方可能從請求得知你使用的 App 和版本。
 
-**DuoUpdater 自身的更新檢查。** 這台伺服器是 `updates.duoupdater.app`，一個 [原始碼完全公開](https://github.com/jizhi0v0/duo-updater/blob/main/workers/appcast/src/index.ts) 的 Cloudflare Worker。它粗略統計每天大約有多少台安裝在檢查更新，並且在設計上就無法知道是誰。請求就是 Sparkle 一向傳送的那個，不帶帳號、裝置 ID，也不帶你的 App 清單。它從不保存或記錄你的 IP 位址：IP 只在記憶體中使用一次，用來從 65,536 個桶中選出一個，每個桶由數萬個位址共用，而且桶每天都會變。每天夜裡，這些桶會被彙總成每個 DuoUpdater 版本的一個數字，然後刪除。不記錄國家，不記錄位置，也沒有我們自己的日誌。和先前的 GitHub 一樣，Cloudflare 在傳送請求時能看到它的 IP，並會為這個網域保留自己的請求日誌，在我們的方案下無法關閉；我們不會匯出或查詢它。
+## DuoUpdater 本身的更新
 
-**Homebrew formula 圖示。** 對於 App 沒有內建標誌的 formula，「CLI」分頁中的 Homebrew 群組會顯示該 formula 自己的圖示，在它那一列第一次出現時抓取。只會向專案本身公開了圖示的地方索取：formula 的首頁（先找頁面裡的圖示連結，再找 `/favicon.ico`，而且只限首頁本身的主機或其子網域：指向 CDN 或其他主機的連結會被略過，重新導向到別處也不會跟過去），或者，對於在 GitHub 上的專案，則是 `api.github.com/users/<owner>`，以及在擁有者是組織時，它在 `avatars.githubusercontent.com` 上的頭像。個人的頭像絕不會被抓取，程式碼託管網站（SourceForge、GitLab 之類）也不會被詢問。因此，上述每個網站以及 GitHub 都能得知它們的某個 formula 裝在你的 Mac 上。圖示會快取在磁碟上；對於沒有圖示的 formula，一週內不會再去問。
+`updates.duoupdater.app` 提供更新和版本說明。每日活躍安裝數只根據 DuoUpdater 本身的更新檢查來估算。這些請求包含 DuoUpdater 的版本，不含帳號、裝置識別碼或已安裝的 App 清單。
 
-有四件事值得明確說出來，因為它們牽涉到讀取我們自己容器之外的資料。
+[開放原始碼的更新服務](https://github.com/jizhi0v0/duo-updater/blob/main/workers/appcast/src/index.ts) 會在記憶體中根據你的 IP 位址，從每天變動的 65,536 個群組中選出一個。服務會保留各版本的每日估計值，並捨棄分組資料，不會記錄你的 IP 位址。Cloudflare 負責處理連線，並保留自己的請求記錄。
 
-**CleanShot X。** 如果你裝了它，DuoUpdater 會從它的偏好設定裡讀出 `activationKey`，用來請求 CleanShot 自己更新程式所使用的個人化 appcast。沒有這把金鑰，CleanShot 的 feed 會回報試用版通道，你會被告知一些其實裝不上的更新。這把金鑰只會送到 `legit.maketheweb.io`，絕不會寫進日誌，也不會被收進 HTTP 磁碟快取。
+## App 與帳號資料
 
-**TablePlus。** 會讀取它的 `IsReceiveBetaBuild` 偏好設定，讓偵測結果和 App 本身設定的通道一致。如果有授權檔（`.licensemac`）——只檢查它是否存在——會讀取 TablePlus URL 快取（`Cache.db`）的一份暫存副本，從中找出快取的 `licenses/devices` 回應，而且只取出其中的「可更新至」日期，用來排除授權已不再涵蓋的版本。這份回應裡還有一個裝置 ID，不會被使用，也不會被保留。在那裡讀到的任何內容都不會離開這台 Mac。
+- **TestFlight。** 開啟檢查並授予「完全取用磁碟」權限後，DuoUpdater 會讀取可用的建置版本，並查閱本機帳號記錄以確認 App Store 登入狀態。登入狀態只會留在你的 Mac 上。如果有較新的 iPhone 或 iPad Beta 版，DuoUpdater 可將 TestFlight 快取中的帳號和工作階段資訊，以及相對應的請求標頭讀入記憶體。這些資料只會傳送至 `testflight.apple.com`，用來檢查該建置版本的相容性。
+- **GitHub。** DuoUpdater 會優先使用你儲存的權杖。如果你未儲存權杖，且已在「設定」中開啟備用方式，DuoUpdater 會依序嘗試 `GITHUB_TOKEN`、`GH_TOKEN` 和 `gh auth token`。權杖只會傳送至 `api.github.com`。
+- **CleanShot X。** 啟用金鑰只會傳送至 `legit.maketheweb.io`，用來確認你的授權適用的更新管道。DuoUpdater 不會將金鑰寫入記錄或 HTTP 磁碟快取。
+- **TablePlus。** DuoUpdater 會讀取 Beta 版偏好設定。如果有授權檔案，還會從 App 本機快取的暫存副本中查詢更新資格的有效日期。這些資料只會留在你的 Mac 上。
+- **Xcode。** 如果你為了下載 Xcode 而登入，DuoUpdater 會在 App 內開啟 Apple 的登入頁面。你的密碼和驗證碼會直接傳送給 Apple。DuoUpdater 會將工作階段 Cookie 儲存在「鑰匙圈」和自身的網站資料儲存區，供向 Apple 發出請求時使用。DuoUpdater 每小時會檢查一次工作階段，並可嘗試在背景續期。你可以在 **設定 → Xcode** 關閉「在背景續期工作階段」，或選擇 **登出並清除**。
 
-**GitHub。** 為了把 API 速率限制從一小時 60 次提高到 5,000 次，會從 `GITHUB_TOKEN` / `GH_TOKEN` 取得權杖，取不到的話則改用 `gh auth token`。這把權杖只會送往 `api.github.com`，一旦重新導向離開這個主機，就會被拔除。
+DuoUpdater 會將你儲存的 GitHub 權杖和 Alcove 授權存放在本機「鑰匙圈」，不會透過 iCloud 同步。如果你已設定 Alcove 授權，DuoUpdater 會使用授權和啟用資訊向 Alcove 的更新服務查詢更新。顯示廠商網頁作為版本說明時，會使用暫時的網站資料儲存區。Homebrew 圖像可能來自專案網站或 GitHub 組織的頭像。下載圖像時，對方可能得知你安裝了哪個工具。
 
-**你的 App Store 登入狀態。** 每當需要讀取 TestFlight 的資料時，都會讀取系統的帳號資料庫，且只為了一件事：目前使用中的 App Store 帳號，其媒體類型是否包含 App Store。這決定了現在能不能把某個 TestFlight Beta 版提供給你，也讓「重新整理」按鈕不會只為了要你登入而把 TestFlight 開啟。除此之外不會從中讀取任何其他東西——沒有 Apple ID、沒有名稱、沒有任何識別碼——在那裡讀到的任何內容也都不會離開這台 Mac。
+安裝失敗的記錄儲存在本機，預設保留 30 天。 你可以在 **設定 → 診斷** 檢視報告，再決定是否分享。
 
-## 你的 Apple Developer 登入狀態（Xcode）
+## 遠端主機
 
-Xcode 的 Beta 版與候選版，只會從 Apple 的開發者網站下載，而且需要你的 Apple ID 登入。如果你在「設定 → Xcode」裡選擇登入，登入過程會在 App 內、於 Apple 自己的頁面上完成：你的密碼和雙重認證碼會直接送到 Apple，App 本身不會讀取它們。App 保留下來的，是登入完成後的工作階段——也就是 Apple 設定的那些 `apple.com` cookie——存放在鑰匙圈和 App 自己的網頁資料儲存區裡，這樣一來重新啟動 App 也不會被登出。這些內容只會送往 `*.apple.com`：用於下載 Xcode、在「設定 → Xcode」裡打開或重新整理時讀取 Apple 的 Xcode 下載清單，以及每小時詢問一次 Apple 這個工作階段是否仍然有效。它們的值絕不會被寫進日誌；日誌裡只會記錄 Apple 回傳的 cookie 名稱。「設定 → Xcode → 登出並清除」會把它們連同「受信任的裝置」cookie 一併刪除，這樣下一次登入就得重新輸入驗證碼。
+如果你加入 Linux 主機，DuoUpdater 會透過 SSH 檢查 APT 或 DNF5 套件更新。主機、連接埠，以及選填的身分識別檔案路徑會儲存在本機偏好設定中。SSH 會依照這個路徑尋找金鑰。你可以為各台主機個別關閉背景檢查。複製 Linux CLI 前，DuoUpdater 會先詢問你。檢查套件時不會安裝或升級系統套件。
 
-Apple 會在它那一端，於數小時後結束這個工作階段——我們實測大約是八小時。當 App 發現工作階段已經結束時（在每小時的檢查時，或是你開始下載 Xcode 時），會在同一個網頁資料儲存區裡，隱藏地載入一次 Apple 的登入頁面。如果 Apple 仍然認得這台 Mac 的登入狀態，就會不需要你的密碼、直接核發一個新的工作階段。不會跳出任何視窗，也不需要你輸入任何東西；如果 Apple 需要你的密碼，這個頁面會在 30 秒後被捨棄，Xcode 那一列會請你重新登入。這個動作在每次工作階段結束時最多執行一次，你也可以在「設定 → Xcode → 在背景續期工作階段」裡把它關閉。
+## 本網站
 
-## 憑證都留在鑰匙圈裡
+[Vercel Web Analytics](https://vercel.com/docs/analytics/privacy-policy) 使用網址、來源網頁、大致位置、瀏覽器和裝置等資料統計造訪情形。訪客識別碼會在 24 小時後捨棄。
 
-任何你自己輸入的內容——GitHub 權杖、Alcove 授權、上面提到的 Apple Developer 工作階段——都會以 `AfterFirstUnlockThisDeviceOnly` 的方式，存放在登入鑰匙圈裡。不會同步到 iCloud，也不會寫進任何 plist。
-
-## 廠商頁面不會留下 cookie
-
-只能以廠商自家網頁形式呈現的版本說明，會在一個資料儲存區為非永久性的 `WKWebView` 裡顯示，所以廠商的 cookie 不會在 DuoUpdater 重新啟動後留存。唯一的例外是上面提到的 Apple Developer 登入——它的視窗和那個隱藏的續期頁面——會刻意保留工作階段，原因如前所述。
-
-## 關於這個網站
-
-以上說的都是這個 App。你正在讀的這個網頁是另外一回事，它確實會收集一些東西，與其讓你從 App 的行為去推測，不如在這裡直接說清楚。
-
-這個網站執行兩支腳本，都來自 Vercel，都是第一方腳本。
-
-**Vercel Web Analytics** 統計頁面瀏覽數。根據 Vercel 自己的文件，每次瀏覽會記錄：時間、網址與其路由樣式、來源網址（referrer）、經過篩選的查詢參數、大致的所在地（國家、地區、城市）、瀏覽器與作業系統及其版本，以及裝置類型。
-
-**Vercel Speed Insights** 測量頁面實際的載入速度。根據 Vercel 自己的文件，每一筆量測資料會記錄：網址與其路由樣式、所回報的 Web Vital 指標及其對應的元素（例如 `html>body img.header` 這樣的 CSS 選擇器）、連線等級（`4g`、`3g` 等）、瀏覽器、裝置類型與裝置作業系統、以雙字母代碼表示的國家、量測套件的版本，以及事件被接收到的時間。要注意的是它記錄的位置範圍較窄：只到國家層級，而 Analytics 則會細到城市層級。
-
-這兩支腳本都不做的事：沒有第三方 cookie。Analytics 是靠傳入請求所產生的雜湊值來辨識訪客，而不是靠儲存在你機器上的任何東西，而且這個身分會在 24 小時後被捨棄——所以它無法跨網站追蹤你，也無法重建你一週前在這裡做過什麼。Speed Insights 完全沒有任何訪客身分；Vercel 表明它不會收集或儲存任何能讓瀏覽過程被跨頁重建的資訊，這兩項功能也都不會把資料點與 IP 位址綁在一起。
-
-除此之外就沒有別的了。沒有廣告網路，沒有工作階段錄影，也沒有任何第三方腳本。下載按鈕會直接連到 GitHub，版本說明則來自這個網站自己版本庫裡的一個檔案。
-
-如果你不希望被這樣量測，任何內容封鎖工具都能擋掉這兩支腳本，網站在沒有它們的情況下也運作得一模一樣。
+[Vercel Speed Insights](https://vercel.com/docs/speed-insights/privacy-policy) 會衡量網頁效能，收集的資料包括網址、受影響的網頁元素、裝置、連線類型和國家。這兩個指令碼都不需要第三方 Cookie。即使兩者都遭到封鎖，網站仍可正常使用。

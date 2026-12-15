@@ -1,25 +1,31 @@
-<!-- title: Der Befehl „duo“ | summary: Dieselbe Engine als Kommandozeilen-Tool, und die zwei Dinge, die sie verweigert, statt sie halb zu tun. | order: 5 -->
+<!-- title: Der Befehl „duo“ | summary: Apps auflisten, nach Updates suchen und sie im Terminal installieren. | order: 5 -->
 
-Dieselbe Engine gibt es als Kommandozeilen-Tool. `duo` bindet das echte `DuoUpdaterCore` ein, nutzt also dieselben Quellen in derselben Reihenfolge, dieselbe Installationsrichtlinie und dieselben Ignorier- und Überspring-Regeln wie die Menüleiste — eine Abweichung zwischen den beiden ist ein Bug, keine Meinungsverschiedenheit.
+Der Befehl `duo` verwendet dieselbe Updatefunktion wie die Mac-App und dieselben Listen für ignorierte Apps und übersprungene Versionen. Um ihn mit `make cli` aus dem Quellcode-Repository zu erstellen, brauchst du Xcode und eine Signierung mit einer Developer ID.
+
+## Diesen Mac prüfen
 
 ```sh
-make cli          # → ~/.local/libexec/duo, verlinkt unter ~/.local/bin/duo
-
-duo list                     # was installiert ist, ohne das Netzwerk anzufassen
-duo check --json             # was ein Update hat, ein JSON-Objekt pro Zeile
-duo install Cursor           # eines anwenden, oder --all
-duo doctor                   # ob dieser Rechner überhaupt etwas installieren kann
-duo backups                  # Wiederherstellungspunkte auflisten oder einen wiederherstellen
+duo list
+duo check --source sparkle
+duo check --json
 ```
 
-`duo check` und `duo list` akzeptieren außerdem `--source sparkle,github,…` und `--include-hidden`. `duo ignore` und `duo skip` schreiben dieselben Einstellungen, die auch die App liest — etwas in einem zu verbergen verbirgt es also auch im anderen.
+`duo list` listet installierte Apps und Tools offline auf. Bei lokalen Prüfungen unterstützt nur `duo check` die Option `--source`. Trenne mehrere Quellen durch Kommas, etwa `sparkle,github`. Beide Befehle unterstützen `--include-hidden`.
 
-## Zwei Dinge, die verweigert statt halb gemacht werden
+Die Ausgabe von `duo check --json` beginnt mit der Schemaversion und dem Befehl. Jede weitere Zeile beschreibt eine App oder ein Tool. Einzelne Zeilen können auf eine unvollständige Prüfung hinweisen.
 
-**App-Store-Updates.** Dieser Weg braucht entweder den privilegierten Helper — dessen `SMAppService`-Registrierung ein App-Bundle voraussetzt — oder die Accessibility-API, die die App-Store-App steuert. Ein Kommandozeilen-Tool hat keines von beidem, also sagt es das, statt auf halbem Weg zu scheitern.
+## Installieren und Probleme beheben
 
-**Die Installationssperre gewaltsam übernehmen.** Ist die Menüleisten-App gerade mitten in einer Installation, bricht `duo` ab und nennt, wer die Sperre hält, statt ihr mitten im Vorgang das Bundle unter den Füßen wegzutauschen.
+```sh
+duo install Cursor
+duo doctor
+duo backups
+```
 
-## Die Wartungsseite
+Ersetze `Cursor` durch den Namen einer App oder eines Tools. Verwende für Updates aus dem App Store die Mac-App. Falls eine andere Installation die Sperre hält, warte, bis sie abgeschlossen ist. `duo doctor` prüft die Installationsvoraussetzungen und `duo backups` listet gesicherte Kopien auf.
 
-`duo verify`, `duo triage` und `duo reconcile` gleichen jede handgeschriebene Regel mit ihrem Live-Endpunkt ab, fragen ein Modell, warum eine defekte kaputtgegangen ist, und wandeln das Ergebnis in Issues um. Das ist es, was die nächtliche Prüfung ausführt. Für den normalen Gebrauch werden sie nicht gebraucht.
+## Einen Linux-Host prüfen
+
+`duo remote check` fragt verfügbare Paketupdates über SSH ab. Gib `--host` an und zusätzlich entweder `--existing` mit dem absoluten Pfad zur CLI auf dem Remote-Host oder `--manifest` mit der lokalen Manifestdatei. Mit `--source apt` oder `--source dnf5` wählst du die Paketverwaltung aus.
+
+Mit `duo remote sync` kannst du die CLI in einem eigenen Schritt kopieren und prüfen. Dafür sind `--host` und `--manifest` erforderlich. Beide Befehle lassen die Systempakete unverändert. Die vollständige Syntax erhältst du mit `duo help`.

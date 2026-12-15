@@ -1,73 +1,24 @@
-<!-- title: Comment ça marche | summary: D'où vient chaque numéro de version, et pourquoi la méthode d'installation diffère selon l'app. | order: 1 -->
+<!-- title: Comment ça marche | summary: Découvrez comment DuoUpdater recherche et installe les mises à jour. | order: 1 -->
 
-DuoUpdater analyse `/Applications`, `/Applications/Utilities` et `~/Applications`,
-puis compare ce qu'il trouve à plusieurs sources de mise à jour, par ordre de
-priorité. La première source qui reconnaît une app répond pour elle ; les
-suivantes ne sont pas consultées.
+DuoUpdater analyse les dossiers Applications du système et de votre compte utilisateur, le dossier Utilitaires et les deux dossiers de méthodes de saisie. Vous pouvez ajouter d’autres emplacements dans **Réglages → Dossiers**.
 
-1. **Mac App Store** — l'API iTunes lookup d'Apple, avec prise en compte de la
-   vitrine et de la région. Seuls les résultats natifs `mac-software` sont pris
-   en compte ; les apps iOS exécutées sur Mac sont ignorées, car leurs numéros
-   de version évoluent indépendamment et apparaîtraient sinon comme des mises à
-   jour impossibles à installer.
-2. **Xcode Releases** — les versions de Xcode qui ne viennent pas de l'App
-   Store : chaque bêta et release candidate, mise en correspondance avec le
-   canal que vous avez réellement installé. Un Xcode installé depuis l'App
-   Store est déjà pris en charge au point précédent.
-3. **Homebrew Cask** — mis en correspondance par le nom de fichier `.app`, avec
-   repli sur le bundle id, si bien que les casks qui installent un `pkg`
-   plutôt qu'un bundle d'app sont quand même trouvés. Cette source ne répond
-   que pour les apps que Homebrew a installées et maintient à jour (pas les
-   casks marqués `auto_updates`), si bien que mettre à jour l'une d'elles
-   laisse l'enregistrement de Homebrew à jour et `brew upgrade` n'installe pas
-   la même version une seconde fois.
-4. **Sparkle** — l'appcast `SUFeedURL` propre à l'app, le même flux que lit le
-   propre outil de mise à jour de l'app.
-5. **GitHub Releases** — mise en correspondance tenant compte du canal, pour
-   les apps distribuées de cette façon. Détection seule, sauf si une règle
-   propre à l'app a nommé et validé un fichier Mac installable pour elle.
-6. **Alcove** — son point de terminaison de mise à jour authentifié, et
-   seulement si vous avez saisi une licence. Sans cela, cette source est
-   totalement absente, et Alcove retombe sur la sonde publique de l'éditeur
-   ci-dessous.
-7. **Sondes d'éditeur** — des règles écrites à la main contre le point de
-   terminaison propre d'un éditeur, pour tout ce qui ne publie ni flux ni fiche
-   sur une boutique.
+## Recherche des mises à jour
 
-## Deux types d'app échappent entièrement à cette liste
+DuoUpdater vérifie l’exemplaire installé et son canal de distribution. Les mises à jour proposées peuvent varier d’un exemplaire à l’autre d’une même app.
 
-Une app gérée par **JetBrains Toolbox**, et une app installée depuis
-**TestFlight**, sont prises en charge avant même que l'une des sept sources
-ci-dessus soit consultée. Toolbox et TestFlight gèrent chacun eux-mêmes la mise
-à jour de ces apps, et il n'y a pas de second avis utile à obtenir, si bien que la
-liste ne s'exécute jamais pour elles.
+- **App Store.** Pour une app iPhone ou iPad installée sur votre Mac, DuoUpdater vérifie la version iOS et sa compatibilité avec le Mac. Si vous avez installé une édition Mac qui suit son propre cycle de mises à jour, DuoUpdater consulte sa fiche Mac.
+- **Homebrew.** DuoUpdater utilise Homebrew pour vérifier les casks officiels et tiers, y compris ceux qui portent la mention `auto_updates`. Si Homebrew ne propose aucune version plus récente, DuoUpdater peut aussi consulter d’autres sources. Vous pouvez régler cette option pour chaque app.
+- **Apps gérées.** Setapp, TestFlight et JetBrains Toolbox gèrent généralement leurs propres mises à jour. Pour les versions bêta et les versions candidates (RC) de Xcode, DuoUpdater suit le canal de distribution de la version installée.
+- **Téléchargements directs.** DuoUpdater consulte notamment Sparkle, MyGo, GitHub Releases, les sites des développeurs et les manifestes de mise à jour Electron. Certaines sources indiquent la version disponible sans proposer d’installation directe.
 
-## Il met à jour chaque app comme cette app s'y attend
+## Installation des mises à jour
 
-La plupart des outils de mise à jour choisissent un seul mécanisme et y font
-passer toutes les apps. Celui-ci utilise ce que l'app fournit déjà, ce qui
-explique pourquoi le bouton fait quelque chose de différent selon la ligne :
+Pour les téléchargements directs pris en charge, l’option **Toujours remplacer** est sélectionnée par défaut, même si l’app dispose de son propre outil de mise à jour. Pour laisser une app ouverte gérer sa mise à jour, choisissez **Réglages → Général → Applications à mise à jour automatique → Différer pendant l'exécution**. Certaines mises à niveau nécessitent l’outil de mise à jour de l’app.
 
-| Canal | Ce qui se passe quand vous appuyez sur Mettre à jour |
-| --- | --- |
-| Sparkle | Téléchargement, vérifications ci-dessous, remplacement du bundle — puis l'app quitte et se rouvre, sauf si vous avez désactivé cette option |
-| Mac App Store | Un téléchargement complet via la boutique. Quand ce n'est pas possible — l'assistant en arrière-plan n'est pas approuvé, ou l'app est verrouillée sur une autre région — la ligne passe la main à l'app App Store à la place |
-| Mise à jour automatique (Electron, Squirrel) | Ouvre l'app et laisse son propre outil de mise à jour faire le travail |
-| Cask Homebrew d'app | `brew install --cask --force` |
-| Cask Homebrew `pkg` | Télécharge le paquet officiel et ouvre l'installateur système |
+Les téléchargements complets depuis l’App Store nécessitent l’assistant en arrière-plan. Si vous ne l’avez pas encore autorisé, activez-le et réessayez. Certaines apps s’ouvrent dans l’App Store. Si la région d’origine de l’app diffère de celle de votre compte, DuoUpdater a besoin de l’autorisation Accessibilité pour utiliser la liste des mises à jour de l’App Store.
 
-Quand une app fournit son propre outil de mise à jour, DuoUpdater passe la main
-au lieu de lutter contre lui. Quand une opération ne peut pas être effectuée
-sans risque, il le dit sur la ligne plutôt que de deviner.
+Homebrew met généralement à jour les apps installées via un cask. Les paquets pris en charge peuvent être installés par l’assistant ou s’ouvrir dans le programme d’installation de macOS.
 
-## Outils en ligne de commande et polices
+## Outils et hôtes distants
 
-Une seule ligne, en bas de la liste, couvre tout ce que Homebrew installe qui
-**n'est pas une app** : formules en ligne de commande, et casks qui n'installent
-aucun `.app` du tout — un outil CLI, une police, un pilote. Aucun d'eux n'a
-besoin d'une décision propre à l'app, et ils n'ont pas de bundle à analyser,
-donc sans cette ligne ils resteraient totalement invisibles.
-
-Un cask qui installe *effectivement* une app reçoit une ligne ordinaire comme
-n'importe quelle autre, et n'est jamais touché par la mise à jour de cette
-dernière ligne, si bien que rien n'est jamais compté deux fois.
+L’espace de travail regroupe les paquets Homebrew et les autres outils en ligne de commande selon leur mode d’installation. Dans **Réglages → Hôtes distants**, ajoutez un hôte Linux pour rechercher les mises à jour APT ou DNF5 via SSH. Ces vérifications ne modifient pas les paquets système.

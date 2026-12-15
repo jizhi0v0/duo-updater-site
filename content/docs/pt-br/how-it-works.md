@@ -1,71 +1,24 @@
-<!-- title: Como funciona | summary: De onde vem cada número de versão, e por que a forma de instalar muda de um app para outro. | order: 1 -->
+<!-- title: Como funciona | summary: Saiba como o DuoUpdater encontra e instala atualizações. | order: 1 -->
 
-O DuoUpdater varre `/Applications`, `/Applications/Utilities` e `~/Applications`,
-e então confere o que encontrou em várias fontes de atualização, em ordem de
-prioridade. A primeira fonte que reconhece um app responde por ele; as demais
-não são consultadas.
+O DuoUpdater examina as pastas Aplicativos do sistema e do usuário, a pasta Utilitários e as duas pastas de métodos de entrada. Adicione outros locais em **Ajustes → Pastas**.
 
-1. **Mac App Store** — a API de busca do iTunes da Apple, com reconhecimento de
-   loja e região. Só resultados nativos de `mac-software` são considerados;
-   apps de iOS rodando no Mac são ignorados, porque os números de versão deles
-   avançam de forma independente e, se não fossem, apareceriam como
-   atualizações que nunca poderiam ser instaladas.
-2. **Xcode Releases** — as versões do Xcode que não vêm da App Store: todo
-   beta e toda release candidate, casada com o canal que você realmente tem
-   instalado. Um Xcode instalado pela loja já foi respondido no item anterior.
-3. **Homebrew Cask** — a correspondência é feita pelo nome do arquivo `.app`
-   e, na falta dele, pelo bundle id, então casks que instalam um `pkg` em vez
-   de um bundle de app também são encontrados. Só responde pelos apps que o
-   Homebrew instalou e mantém atualizados (não os casks marcados como
-   `auto_updates`), então atualizar um deles deixa o registro do Homebrew em
-   dia, e o `brew upgrade` seguinte não instala de novo a mesma versão.
-4. **Sparkle** — o appcast `SUFeedURL` do próprio app, o mesmo feed que o
-   atualizador embutido do app lê.
-5. **GitHub Releases** — correspondência com reconhecimento de canal, para
-   apps distribuídos dessa forma. Apenas detecção, a menos que uma regra
-   específica do app já tenha indicado e validado um artefato de Mac
-   instalável para ele.
-6. **Alcove** — seu endpoint de atualização autenticado, e só se você tiver
-   informado uma licença. Sem ela, essa fonte fica totalmente ausente, e o
-   Alcove passa a usar a sondagem pública do fabricante, abaixo.
-7. **Sondagens de fabricante** — regras escritas à mão contra o endpoint do
-   próprio fabricante, para tudo que não publica nem um feed nem uma página na
-   loja.
+## Como o DuoUpdater encontra atualizações
 
-## Dois tipos de app que ficam de fora dessa lista inteira
+O DuoUpdater verifica a cópia instalada e o canal de distribuição dela. Duas cópias do mesmo app podem ter atualizações diferentes.
 
-Um app gerenciado pelo **JetBrains Toolbox** e um app instalado pelo
-**TestFlight** são respondidos antes mesmo de qualquer uma das sete fontes
-acima ser consultada. O Toolbox e o TestFlight são donos da atualização
-desses apps, e não há uma segunda opinião útil a se ter, então a lista nunca
-roda para eles.
+- **App Store.** Se você instalou um app de iPhone ou iPad, o DuoUpdater verifica a versão do app para iOS e a compatibilidade com o Mac. Se instalou uma edição para Mac com atualizações próprias, ele consulta a versão na página do produto para Mac.
+- **Homebrew.** O DuoUpdater usa o Homebrew para verificar casks oficiais e de terceiros, inclusive os marcados com `auto_updates`. Quando o Homebrew não tem uma versão mais recente, o DuoUpdater também pode consultar outras fontes. Você pode configurar essa opção para cada app.
+- **Apps gerenciados.** Setapp, TestFlight e JetBrains Toolbox geralmente cuidam das próprias atualizações. Para versões beta e candidatas a lançamento do Xcode, o DuoUpdater segue o canal da versão instalada.
+- **Downloads diretos.** O DuoUpdater consulta fontes como Sparkle, MyGo, GitHub Releases, sites de desenvolvedores e manifestos de atualização do Electron. Algumas fontes informam a versão disponível sem oferecer instalação direta.
 
-## Ele atualiza cada app do jeito que o app espera
+## Como instalar uma atualização
 
-A maioria dos atualizadores escolhe um único mecanismo e faz todos os apps
-passarem por ele. Este usa o que quer que o app já traga, e é por isso que o
-botão faz algo diferente dependendo da linha:
+Para downloads diretos compatíveis, **Sempre substituir** é a opção padrão, mesmo quando o app tem um atualizador próprio. Para deixar que um app aberto cuide da própria atualização, escolha **Ajustes → Geral → Apps que se atualizam sozinhos → Adiar durante a execução**. Algumas atualizações exigem o uso do atualizador do próprio app.
 
-| Canal | O que acontece quando você clica em Atualizar |
-| --- | --- |
-| Sparkle | Baixa, roda as verificações abaixo, troca o bundle — depois encerra e reabre o app, a menos que você tenha desativado isso |
-| Mac App Store | Um download completo pela loja. Onde isso não é possível — o auxiliar em segundo plano não está aprovado, ou o app está bloqueado para outra região —, a linha passa a tarefa para o app App Store |
-| Que se atualiza sozinho (Electron, Squirrel) | Abre o app e deixa o atualizador dele próprio fazer o trabalho |
-| Cask de app do Homebrew | `brew install --cask --force` |
-| Cask `pkg` do Homebrew | Baixa o pacote oficial e abre o instalador do sistema |
+Downloads completos da App Store exigem o auxiliar em segundo plano. Se faltar autorização, ative o auxiliar e tente novamente. Alguns apps abrem na App Store. Se a região da loja de origem do app for diferente da região da sua conta, o DuoUpdater precisa da permissão de Acessibilidade para usar a lista de atualizações da App Store.
 
-Quando um app traz o próprio atualizador, o DuoUpdater passa a tarefa para ele
-em vez de brigar com ele. Quando algo não pode ser feito com segurança, ele
-diz isso na linha em vez de arriscar um palpite.
+O Homebrew normalmente atualiza os apps instalados por meio de casks. Você pode usar o auxiliar para instalar pacotes compatíveis ou abri-los no Instalador do macOS.
 
-## Ferramentas de linha de comando e fontes
+## Ferramentas e hosts remotos
 
-Uma única linha, na parte de baixo da lista, cobre tudo que o Homebrew
-instala que **não é um app**: fórmulas de linha de comando, e casks que não
-instalam nenhum `.app` — uma CLI, uma fonte, um driver. Nenhum desses precisa
-de uma decisão específica por app, e eles não têm bundle para ser varrido,
-então, sem essa linha, ficariam totalmente invisíveis.
-
-Um cask que *de fato* instala um app recebe uma linha comum, como qualquer
-outro, e nunca é tocado pela atualização daquela linha de baixo, então nada é
-contado duas vezes.
+O painel de ferramentas agrupa os pacotes do Homebrew e outras ferramentas de linha de comando conforme o método de instalação. Em **Ajustes → Hosts remotos**, adicione um host Linux para verificar atualizações do APT ou DNF5 via SSH. Essas verificações mantêm os pacotes do sistema intactos.

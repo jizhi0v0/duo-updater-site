@@ -1,70 +1,22 @@
-<!-- title: Permissions | summary: What macOS will ask for, what each one buys, and what you lose by declining. | order: 3 -->
+<!-- title: Permissions | summary: Which macOS permissions you need for the features you use. | order: 3 -->
 
-macOS asks for some permissions the first time they are needed, and for one of
-them it never asks at all. **Nothing here is required to see your apps** — the
-list, the version checks and the release notes all work with everything denied.
-What follows is what each permission buys, which of your apps it matters for, and
-the cost of going without. The Full Disk Access and Automation sections were
-measured on macOS 27 with an app that had been granted nothing.
+You can browse your apps and check most versions without granting extra access. See permission status in **Settings → Diagnostics**.
 
-## Full Disk Access — only for TestFlight betas and CotEditor
+## Full Disk Access
 
-macOS never asks for this one: you add DuoUpdater yourself in **System Settings →
-Privacy & Security → Full Disk Access**. Because the app is signed with a stable
-identity, the grant survives every future update. It matters only if you have one
-of these:
+Grant this in **System Settings → Privacy & Security → Full Disk Access** if you need these checks.
 
-- **A beta installed from TestFlight.** DuoUpdater reads the builds TestFlight
-  offers you from TestFlight's own records. Without it the beta is still
-  recognized, but its row shows a question mark instead of the latest build.
-- **CotEditor.** It keeps its update channel inside its sandbox container.
-  Without it, CotEditor is checked against its stable releases even if you asked
-  it for prereleases; a prerelease you already run is still recognized from its
-  version.
+- **TestFlight.** Choose when to check betas in **Settings → General**. With checking off, DuoUpdater skips the check. With checking on but no access, it can’t read available builds. An incompatible build has a separate warning. Keeping results fresh can launch TestFlight in the background.
+- **Clash Mi, CotEditor and Open Screen Sharing.** Access lets DuoUpdater read the saved update channel. Without it, checks generally follow stable releases. An installed CotEditor prerelease can still be recognised by its version.
 
-Nothing else DuoUpdater looks at needs it. The release channel of Fork,
-TablePlus, OrbStack, IINA, Tailscale, CleanShot and the other apps it knows, your
-App Store storefront, and files under Application Support are all read without
-it.
+## Installing apps
 
-Without Full Disk Access, DuoUpdater doesn't attempt those two reads at all —
-every attempt would be refused, and on macOS 27 a refused TestFlight read posts a
-"Data Access Blocked" notice. If you do have a TestFlight beta or CotEditor,
-opening the menu explains what the permission is for and where to grant it: once,
-and once more only if another such app turns up. The welcome window and
-**Settings → Diagnostics** always show whether it's granted, with a button that
-opens the right place in System Settings. Tapping the question mark on a
-TestFlight row says why it's there, and offers the same button when a missing
-grant is the reason. A stable CotEditor carries a small lock beside its name
-that does the same.
+- **App Management** lets DuoUpdater replace apps installed outside the App Store. If macOS blocks a replacement, grant access in Privacy & Security and retry.
+- **Background helper.** Approve it in **System Settings → General → Login Items & Extensions** for full App Store downloads. It can also install supported PKG files. Otherwise a package may open in Installer.
+- **Accessibility** lets DuoUpdater use the App Store’s Updates list for region-restricted apps and close Installer windows. Ordinary full downloads don’t require it. The experimental incremental method also uses it and is hidden by default.
 
-## App Management — required to install anything
+DuoUpdater can quit and reopen apps without Automation access. Homebrew may separately ask to control an app when a cask requests that it quit.
 
-Replacing an app in `/Applications` that some other installer put there is gated
-on this, and macOS provides no API to request it in advance, so the first install
-triggers the system prompt. Deny it and detection still works; installs fail, and
-DuoUpdater opens the setting for you.
+## Notifications
 
-## Notifications — entirely optional
-
-Asked for at launch, only for telling you updates were found and for the Dock
-badge count. Note the badge needs the **Badges** switch specifically, not just
-alerts — with Badges off the count is silently dropped even though notifications
-appear.
-
-## Background helper — for App Store updates
-
-App Store updates run through a background item that macOS asks you to approve
-once, under **Login Items & Extensions**. Without it, App Store updates fail and
-DuoUpdater tells you where to switch it on.
-
-## Accessibility — not needed by default
-
-Used if you switch App Store installs to the GUI route in Settings, and to close
-Installer's window after a package update; without it that window stays open for
-you to close. The default App Store route uses a full download and asks for
-nothing extra.
-
-## Automation — not requested
-
-Quitting and relaunching an app after updating it does not ask for it.
+Notifications are optional. They can announce updates, report results and ask you to quit or reopen an app. Enable badges in macOS notification settings if you want a count on the Dock icon.
