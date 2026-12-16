@@ -36,6 +36,7 @@ export function SortMenu({ value, onChange, onBounds, t }: {
       const above = anchor.bottom + height + 12 > bounds.bottom;
       surface.style.left = `${left - anchor.left}px`;
       surface.style.top = `${above ? -height - 4.5 : anchor.height + 4.5}px`;
+      surface.style.transformOrigin = `${anchor.left + anchor.width / 2 - left}px ${above ? "bottom" : "top"}`;
       // Above the trigger the menu samples the list itself. Only the
       // downward placement opens onto the exposed wallpaper.
       onBounds(above ? null : {

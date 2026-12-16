@@ -204,6 +204,8 @@
   position: relative;
   margin-left: auto;
   width: 370px;
+  /* The badge is inset 40px from the desktop edge, the panel 24px. */
+  transform-origin: calc(100% - 16px) top;
 }
 
 .pd-panel[inert],
@@ -1344,11 +1346,6 @@
   position: absolute;
   z-index: 2;
   width: min(300px, 100%);
-  animation: pd-pop 0.18s ease-out;
-}
-
-@keyframes pd-pop {
-  from { opacity: 0; transform: scale(0.96); }
 }
 
 .pd-bubble-body {
@@ -1531,10 +1528,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pd-bubble {
-    animation: none;
-  }
-
   .pd-spinner i {
     animation-play-state: paused;
   }

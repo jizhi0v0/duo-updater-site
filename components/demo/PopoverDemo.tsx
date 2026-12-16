@@ -221,7 +221,13 @@ export default function PopoverDemo({
   const { ref: desktopRef, phase } = useDesktopBoot();
   // If the client bundle fails, the server-rendered demo is a static preview.
   const preview = phase === "pending";
-  const [expanded, setExpanded] = useState(true);
+  const [panelState, setPanelState] = useState<"open" | "closed" | "opening">("open");
+  const expanded = panelState !== "closed";
+  // Settle both the panel scale and its content fade before a nested
+  // popup measures its trigger and starts sampling the backdrop.
+  const finishOpening = () => {
+    if (panelState === "opening") setPanelState("open");
+  };
   const [lastCheck, setLastCheck] = useState<number | null>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
   const [query, setQuery] = useState("");
@@ -404,7 +410,7 @@ export default function PopoverDemo({
   const collapse = () => {
     setDetail(null);
     tools.close();
-    setExpanded(false);
+    setPanelState("closed");
   };
 
   return (
@@ -463,7 +469,7 @@ export default function PopoverDemo({
           aria-expanded={expanded}
           onClick={() => {
             if (expanded) collapse();
-            else setExpanded(true);
+            else setPanelState("opening");
           }}
         >
           {badge > 0 ? <MenuBadge count={badge} /> : <RefreshCw size={14} strokeWidth={2} />}
@@ -471,9 +477,14 @@ export default function PopoverDemo({
       </div>
 
       <div
-        className="pd-panel dg-window"
+        className={`pd-panel dg-window${panelState === "opening" ? " dg-popup" : ""}`}
         ref={panelRef}
         inert={!expanded}
+        onClickCapture={finishOpening}
+        onKeyDownCapture={finishOpening}
+        onAnimationEnd={(event) => {
+          if (event.target === event.currentTarget && event.animationName === "dg-pop") finishOpening();
+        }}
         role="region"
         aria-label="DuoUpdater"
         onMouseDown={(event) => {
