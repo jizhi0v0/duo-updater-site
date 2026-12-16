@@ -51,16 +51,17 @@ function checkedAgo(seconds: number, locale: string, justNow: string) {
 
 // Only this small piece of the header ticks. Announce check results to
 // assistive technology once, without rereading each change of elapsed time.
-function CheckStatus({ message, active, lastCheck, locale, justNow }: {
+function CheckStatus({ message, expanded, refreshing, lastCheck, locale, justNow }: {
   message: string;
-  active: boolean;
+  expanded: boolean;
+  refreshing: boolean;
   lastCheck: number | null;
   locale: string;
   justNow: string;
 }) {
   const [now, setNow] = useState(0);
   useEffect(() => {
-    if (!active || lastCheck === null) return;
+    if (!expanded || refreshing || lastCheck === null) return;
     let timer: ReturnType<typeof setTimeout>;
     const tick = () => {
       const time = Date.now();
@@ -72,10 +73,11 @@ function CheckStatus({ message, active, lastCheck, locale, justNow }: {
     };
     tick();
     return () => clearTimeout(timer);
-  }, [active, lastCheck]);
+  }, [expanded, refreshing, lastCheck]);
 
+  // Closing stops the clock but keeps its last reading through the fade.
   const elapsed = lastCheck === null ? 0 : (now - lastCheck) / 1000;
-  const suffix = active ? ` · ${checkedAgo(elapsed, locale, justNow)}` : "";
+  const suffix = refreshing ? "" : ` · ${checkedAgo(elapsed, locale, justNow)}`;
   return (
     <span className="pd-status" title={message + suffix}>
       <span aria-live="polite">{message}</span>{suffix}
@@ -221,13 +223,7 @@ export default function PopoverDemo({
   const { ref: desktopRef, phase } = useDesktopBoot();
   // If the client bundle fails, the server-rendered demo is a static preview.
   const preview = phase === "pending";
-  const [panelState, setPanelState] = useState<"open" | "closed" | "opening">("open");
-  const expanded = panelState !== "closed";
-  // Settle both the panel scale and its content fade before a nested
-  // popup measures its trigger and starts sampling the backdrop.
-  const finishOpening = () => {
-    if (panelState === "opening") setPanelState("open");
-  };
+  const [expanded, setExpanded] = useState(true);
   const [lastCheck, setLastCheck] = useState<number | null>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
   const [query, setQuery] = useState("");
@@ -409,8 +405,15 @@ export default function PopoverDemo({
   const placeholder = t(tools.open ? "Search tools" : "Search apps");
   const collapse = () => {
     setDetail(null);
-    tools.close();
-    setPanelState("closed");
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) tools.close();
+    setExpanded(false);
+  };
+  // Keep the current page in place until it is hidden. Reopening during
+  // the fade cancels dismissal and keeps the tools page on screen.
+  const finishDismissal = (event: React.TransitionEvent<HTMLDivElement>) => {
+    if (!expanded && event.target === event.currentTarget && event.propertyName === "visibility") {
+      tools.close();
+    }
   };
 
   return (
@@ -452,7 +455,7 @@ export default function PopoverDemo({
           <div className="pd-boot-track" />
         </div>
       </div>
-      {expanded && <WallpaperRefraction target={panelRef} />}
+      <WallpaperRefraction target={panelRef} />
       {expanded && menuBounds && <WallpaperRefraction target={menuBounds} band={12} />}
       <div className="pd-menubar" inert={preview}>
         <span className="pd-menubar-apple" aria-hidden="true">
@@ -469,7 +472,7 @@ export default function PopoverDemo({
           aria-expanded={expanded}
           onClick={() => {
             if (expanded) collapse();
-            else setPanelState("opening");
+            else setExpanded(true);
           }}
         >
           {badge > 0 ? <MenuBadge count={badge} /> : <RefreshCw size={14} strokeWidth={2} />}
@@ -477,14 +480,11 @@ export default function PopoverDemo({
       </div>
 
       <div
-        className={`pd-panel dg-window${panelState === "opening" ? " dg-popup" : ""}`}
+        className="pd-panel dg-window"
         ref={panelRef}
         inert={!expanded}
-        onClickCapture={finishOpening}
-        onKeyDownCapture={finishOpening}
-        onAnimationEnd={(event) => {
-          if (event.target === event.currentTarget && event.animationName === "dg-pop") finishOpening();
-        }}
+        onTransitionEnd={finishDismissal}
+        onTransitionCancel={finishDismissal}
         role="region"
         aria-label="DuoUpdater"
         onMouseDown={(event) => {
@@ -524,7 +524,8 @@ export default function PopoverDemo({
             <div className="pd-status-row">
               <CheckStatus
                 message={statusBase}
-                active={expanded && !refreshing}
+                expanded={expanded}
+                refreshing={refreshing}
                 lastCheck={lastCheck}
                 locale={languageTag}
                 justNow={t("just now")}

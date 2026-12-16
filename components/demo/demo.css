@@ -150,6 +150,7 @@
 
 .pd-menubar {
   position: absolute;
+  z-index: 1;
   inset: 0 0 auto;
   height: 30px;
   display: flex;
@@ -204,13 +205,45 @@
   position: relative;
   margin-left: auto;
   width: 370px;
-  /* The badge is inset 40px from the desktop edge, the panel 24px. */
-  transform-origin: calc(100% - 16px) top;
 }
 
 .pd-panel[inert],
 .pd-status-row .pd-button[inert] {
   visibility: hidden;
+}
+
+.pd-desktop:has(> .pd-panel[inert]) > .dg-refraction {
+  opacity: 0;
+}
+
+/* MenuBarExtra opens at full size. Crossfade the composite back to its
+   wallpaper on dismissal. Fading the panel itself isolates the backdrop,
+   and fading each overlapping glass layer changes their relative weights. */
+@media (prefers-reduced-motion: no-preference) {
+  .pd-desktop {
+    --pd-dismiss: 150ms;
+  }
+
+  .pd-panel[inert] {
+    transition: visibility 0s var(--pd-dismiss);
+  }
+
+  .pd-desktop:has(> .pd-panel[inert]) > .dg-refraction {
+    transition: opacity 0s var(--pd-dismiss);
+  }
+
+  .pd-desktop:has(> .pd-panel[inert])::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: inherit;
+    pointer-events: none;
+    animation: pd-dismiss var(--pd-dismiss) linear;
+  }
+}
+
+@keyframes pd-dismiss {
+  from { opacity: 0; }
 }
 
 .pd-status-row .pd-button[inert] {
@@ -1086,7 +1119,7 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .pd-pages {
+  .pd-panel:not([inert]) .pd-pages {
     transition: grid-template-rows 0.22s ease-in-out;
   }
 
@@ -1096,8 +1129,8 @@
 
   /* Keep the slide in the same layout pass as the changing grid height.
      Composited transforms can jump back for one frame in WebKit. */
-  .pd-apps,
-  .pd-tools-page {
+  .pd-panel:not([inert]) .pd-apps,
+  .pd-panel:not([inert]) .pd-tools-page {
     transition: left 0.22s ease-in-out;
   }
 }
