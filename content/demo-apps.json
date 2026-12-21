@@ -1,6 +1,6 @@
 {
   "syncedAt": "2026-10-18",
-  "selfVersion": "0.5.47",
+  "selfVersion": "0.5.50",
   "apps": [
     {
       "bundleID": "example.duo.antigravity",

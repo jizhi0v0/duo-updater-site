@@ -1,0 +1,123 @@
+/* The menu and its refraction are later siblings, above the desktop. */
+.pd-workspace {
+  position: absolute;
+  z-index: 0;
+  inset: 30px 0 0;
+  pointer-events: none;
+}
+.pd-settings, .pd-restore { pointer-events: auto; }
+.pd-restore {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  border: 1px solid #fff6;
+  border-radius: 12px;
+  background: light-dark(#fffc, #222c);
+  color: var(--pd-text);
+  box-shadow: 0 4px 12px #0003;
+}
+.pd-restore:hover { filter: brightness(1.1); }
+.pd-settings :is(h2, p) { margin: 0; }
+.pd-settings .dg-form-footer > p + p { margin-top: 6px; }
+/* Preserve the 52pt inset at rest. Scrolled content passes under the
+   toolbar so the material samples the live rows in the same scroll view. */
+.pd-settings:not([data-folding]) .dg-toolbar {
+  position: relative;
+  z-index: 1;
+  background: light-dark(#ffffffd9, #2825259c);
+  box-shadow: 0 .5px light-dark(#0001, transparent);
+  -webkit-backdrop-filter: blur(7px);
+  backdrop-filter: blur(7px);
+}
+.pd-settings .dg-body {
+  margin-top: -52px;
+  padding-top: 52px;
+  scroll-padding-top: 52px;
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+}
+.pd-settings[data-folding] .dg-body { height: calc(var(--content-height) + 52px); }
+.pd-settings:not([data-folding]) .dg-frame[data-inactive] .dg-toolbar { background: light-dark(white, #fff1); }
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  .pd-settings:not([data-folding]) .dg-frame .dg-toolbar {
+    background: var(--dg-paper);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+.pd-settings .preview-note { opacity: .65; font-size: 12px; }
+.pd-settings .setting-info { border: none; padding: 0; color: inherit; background: none; }
+.pd-settings .setting-info:hover { opacity: 1; }
+.pd-settings .rate-caution svg { flex: none; color: #ec9900; }
+.pd-settings .dg-empty > svg { margin: 0 auto; }
+@media (prefers-reduced-motion: no-preference) {
+  .pd-settings { animation: pd-open .25s ease-out; }
+  @keyframes pd-open { from { transform: scale(.98); } 60% { transform: scale(1.001); } }
+}
+.pd-settings .dg-main {
+  background:
+    radial-gradient(circle 520px at top left, color-mix(in srgb, var(--page-color, #8e8e93) 16%, transparent), transparent),
+    radial-gradient(circle 420px at bottom right, color-mix(in srgb, var(--page-color, #8e8e93) 10%, transparent), transparent),
+    light-dark(white, #282525);
+}
+.page-icon {
+  width: 20px;
+  height: 20px;
+  border-radius: 5.6px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: white;
+  background-image: linear-gradient(#fff4, #0001);
+  overflow: hidden;
+}
+.page-icon .lucide-settings circle { fill: #8e8e93; stroke: none; }
+.page-icon .lucide-key-round { transform: rotate(-45deg); }
+.pd-settings .dg-main { container-type: inline-size; isolation: isolate; }
+.settings-page {
+  font: 13px/16px -apple-system, BlinkMacSystemFont, sans-serif;
+  padding: 18px 24px 28px;
+  max-width: 668px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  color: light-dark(#222, #f6f6f6);
+  overflow-wrap: anywhere;
+}
+.page-intro { padding-bottom: 4px; }
+.page-intro h2 { font-size: 17px; font-weight: 600; line-height: 24px; letter-spacing: normal; }
+.pd-settings .page-intro p { font-size: 12px; margin-top: 3px; opacity: .66; line-height: 17px; }
+.result-preview { background: var(--dg-selected); padding: 14px; border-radius: 14px; }
+.result-preview small { display: block; opacity: .65; margin-bottom: 4px; }
+@container (width < 400px) {
+  .settings-page { padding-inline: 12px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pd-settings .dg-body { animation: page-in .28s ease-out; }
+  @keyframes page-in { from { opacity: 0; } }
+}
+.general-groups { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+.rate-caution { display: flex; align-items: start; gap: 5px; }
+.setting-info { width: 19px; height: 16px; vertical-align: middle; margin-left: 1px; opacity: .55; }
+.setting-info[aria-expanded=true] { color: #0088ff; opacity: 1; }
+.setting-help { margin-top: 8px; padding: 10px; background: var(--dg-selected); border-radius: 8px; font-size: 12px; }
+.dg-form-row[data-setting]::after {
+  position: absolute;
+  content: "";
+  inset: 4px;
+  background: #007aff2e;
+  border-radius: 10px;
+  opacity: 0;
+  pointer-events: none;
+}
+.dg-form-row[data-setting=testFlightDetection]::after {
+  inset: -6px;
+  border-radius: 20px;
+  background: none;
+  border: 2px solid #007aff;
+}
+.dg-form-row[data-revealed]::after { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .dg-form-row[data-setting]::after { transition: opacity .3s ease-in-out; }
+}

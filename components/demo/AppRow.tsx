@@ -11,6 +11,7 @@ export function AppRow({
   app,
   state,
   byID,
+  runtimeTags,
   t,
   onUpdate,
   onCancel,
@@ -20,6 +21,7 @@ export function AppRow({
   app: DemoApp;
   state: RowState;
   byID: boolean;
+  runtimeTags: boolean;
   t: Translate;
   onUpdate: () => void;
   onCancel: () => void;
@@ -68,7 +70,7 @@ export function AppRow({
           <span className="pd-app-name">{app.name}</span>
           <button
             type="button"
-            hidden={!showMark}
+            hidden={!runtimeTags || !showMark}
             className={`pd-mark${detailId ? " pd-mark-open" : ""}`}
             onClick={(event) => onMark(event.currentTarget)}
             title={detailId ? undefined : t("%@ — click for details", undefined, runtimeLabel)}

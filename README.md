@@ -37,9 +37,10 @@ the button always works.
 
 The first figure on the home page uses the [DuoGlass package](#duoglass)
 and the HTML controls in `components/demo`. Its starting point is the menu
-bar window in DuoUpdater 0.5.47. Search, sorting, tool groups, update queues
-and progress run in page memory. Reloading resets the demo. System windows,
-settings and Quit are visual references. The download link above the demo
+bar window in DuoUpdater 0.5.47. The gear opens a settings window based on
+0.5.50. Search, sorting, tool groups, update queues, progress and preferences
+run in page memory. Reloading resets the demo. The main app window and Quit
+are visual references. The download link above the demo
 still points to the real release. The original menu bar screenshot appears
 on phones in portrait and landscape and whenever JavaScript is disabled.
 
@@ -49,7 +50,8 @@ separate portrait crop. Dark mode repositions the night image on narrow
 screens. These assets live in `public/demo/` and stay out of the glass package.
 
 The checked-in snapshot uses the prototype's curated app versions and
-icons from 2026-10-18, with the 0.5.47 window version and translations.
+icons from 2026-10-18 and the 0.5.47 menu translations. The displayed
+version matches the settings reference.
 The ten other tool updates are split into illustrative uv, npm and pnpm
 groups. Recent sorts by vendor date when supplied and uses name order for
 undated entries. This snapshot has no vendor dates. The demo uses
@@ -76,6 +78,33 @@ appearance on both sides. Compare the popup, search focus, scrolled list,
 overlapping cards and tool groups separately. Test narrow layouts, long
 names, cancellation, keyboard navigation, the real download action and
 the fallback URL when release lookup fails.
+
+### Settings
+
+Open the gear at the top of the popover. The desktop, menu, preferences,
+page index, icons, search terms and install policies live in this project.
+The separate Playground shows each control with neutral sample data.
+The settings window loads on demand. Close and reopen it from the gear,
+or restore a minimized window from the button at the lower right.
+
+General has 14 controls. The other twelve pages show a summary and the
+selected search result. Try searching for TestFlight, selecting a result
+and changing the picker. Changing the Dock setting moves the count on or
+off the menu bar. The demo simulates a signed-out account. In the fixture,
+`homebrewUpdates` is a count (including zero) or `null` for no Homebrew.
+The window never queries a visitor's Mac or runs an installer.
+
+Run `npm run sync:settings` to extract the strings listed in
+`scripts/settings-keys.json` from the pinned tag in a sibling `duo-updater`
+checkout. Set `APP_REPO` to use another checkout containing the same tag.
+This command only refreshes `content/settings-strings.json`. The site
+supplies its own window labels in `components/demo/settings/windowLabels.json`.
+
+Run `npm run build` and `npm start` before the browser tests. In another
+terminal, run `npx playwright install webkit firefox`, then
+`npm run test:settings`. Set `BROWSER=firefox` or `BROWSER=chrome` to
+repeat with Firefox or an installed Chrome. `SITE_URL` defaults to
+`http://localhost:3000`. Use the English root URL for these tests.
 
 ## DuoGlass
 

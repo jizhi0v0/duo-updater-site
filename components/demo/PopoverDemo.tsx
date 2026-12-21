@@ -7,6 +7,9 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 
+import dynamic from "next/dynamic";
+import { fold, matcher } from "./matcher";
+import { defaults } from "./settings/preferences";
 import type { AppString, AppStrings, DemoApp, DemoData } from "@/lib/demo";
 
 import { shapeCallout } from "@duoupdater/glass/callout";
@@ -27,6 +30,8 @@ import "./demo.css";
 
 // The menu bar and popover follow App/Sources/MenuContentView.swift. Each
 // visit starts with a fresh copy of the demo state and local install queue.
+
+const SettingsWindow = dynamic(() => import("./settings/SettingsWindow"), { ssr: false });
 
 type ToolState = "pending" | "running" | "done";
 
@@ -114,20 +119,6 @@ const SOURCES = new Map([
   ["Toolbox", "JetBrains Toolbox"],
   ["Xcode Releases", "Xcode Releases"],
 ]);
-
-function fold(text: string, locale?: string) {
-  const lower = locale ? text.toLocaleLowerCase(locale) : text.toLowerCase();
-  return lower.normalize("NFKD").replace(/\p{M}/gu, "").replaceAll("ß", "ss");
-}
-
-// SearchMatch tries both the locale-independent and the reader's case
-// mapping. This matters for uppercase I in Turkish, including tool labels.
-function matcher(query: string, locale: string) {
-  const needle = fold(query);
-  const localized = fold(query, locale);
-  return (text: string, method: "startsWith" | "includes" = "includes") =>
-    fold(text)[method](needle) || fold(text, locale)[method](localized);
-}
 
 // SearchMatch keeps the existing order within each tier. Only dotted queries
 // search bundle identifiers, and a name match always wins over an ID match.
@@ -224,6 +215,9 @@ export default function PopoverDemo({
   // If the client bundle fails, the server-rendered demo is a static preview.
   const preview = phase === "pending";
   const [expanded, setExpanded] = useState(true);
+  const [settings, setSettings] = useState<"open" | "closed" | "minimized">();
+  const [active, setActive] = useState(false);
+  const [prefs, setPrefs] = useState(defaults);
   const [lastCheck, setLastCheck] = useState<number | null>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
   const [query, setQuery] = useState("");
@@ -234,7 +228,8 @@ export default function PopoverDemo({
   const refreshing = round === "all";
   const [failedIDs, setFailedIDs] = useState(() => new Set(data.apps.filter((app) => app.checkError).map((app) => app.bundleID)));
   const [retrying, setRetrying] = useState<DemoApp[]>([]);
-  const [brew, setBrew] = useState<ToolState>(data.homebrewUpdates > 0 ? "pending" : "done");
+  const brewUpdates = data.homebrewUpdates ?? 0;
+  const [brew, setBrew] = useState<ToolState>(brewUpdates > 0 ? "pending" : "done");
   const tools = useToolGroups(data.toolGroups);
   const [detail, setDetail] = useState<{ app: DemoApp; target: HTMLElement } | null>(null);
 
@@ -399,7 +394,7 @@ export default function PopoverDemo({
   }, [detail, detailIndex, visible.length, failedIDs]);
 
   const badge =
-    outstanding.length + (brew !== "done" ? data.homebrewUpdates : 0) + tools.count;
+    outstanding.length + (brew !== "done" ? brewUpdates : 0) + tools.count;
   const searchValue = tools.open ? tools.query : query;
   const setSearch = tools.open ? tools.setQuery : setQuery;
   const placeholder = t(tools.open ? "Search tools" : "Search apps");
@@ -424,7 +419,10 @@ export default function PopoverDemo({
       aria-label={preview ? `DuoUpdater · ${statusBase}` : undefined}
       inert={phase === "loading"}
       onClick={(event) => {
-        if (event.target === event.currentTarget) collapse();
+        if (event.target === event.currentTarget) {
+          collapse();
+          setActive(false);
+        }
       }}
       onKeyDownCapture={(event) => {
         // A held key must not activate the next button or dismiss the next layer.
@@ -436,7 +434,7 @@ export default function PopoverDemo({
       }}
       onKeyDown={(event) => {
         if (event.key === "Tab" && detail) setDetail(null);
-        if (event.key !== "Escape" || !expanded || event.nativeEvent.isComposing) return;
+        if (event.defaultPrevented || event.key !== "Escape" || !expanded || event.nativeEvent.isComposing) return;
         event.preventDefault();
         if (detail) setDetail(null);
         else if (searchValue && event.target instanceof HTMLInputElement && event.target.type === "search") setSearch("");
@@ -455,6 +453,24 @@ export default function PopoverDemo({
           <div className="pd-boot-track" />
         </div>
       </div>
+      {settings && (
+        <SettingsWindow
+          t={t}
+          locale={languageTag}
+          state={settings}
+          active={active}
+          prefs={prefs}
+          brewInstalled={data.homebrewUpdates !== null}
+          change={patch => setPrefs(previous => ({ ...previous, ...patch }))}
+          activate={() => {
+            if (expanded) collapse();
+            setActive(true);
+            setSettings("open");
+          }}
+          dismiss={setSettings}
+          toggleRef={toggleRef}
+        />
+      )}
       <WallpaperRefraction target={panelRef} />
       {expanded && menuBounds && <WallpaperRefraction target={menuBounds} band={12} />}
       <div className="pd-menubar" inert={preview}>
@@ -468,14 +484,14 @@ export default function PopoverDemo({
           type="button"
           className="pd-menubar-item"
           ref={toggleRef}
-          aria-label={`DuoUpdater · ${badge}`}
+          aria-label={prefs.hideDockIcon ? `DuoUpdater · ${badge}` : "DuoUpdater"}
           aria-expanded={expanded}
           onClick={() => {
             if (expanded) collapse();
-            else setExpanded(true);
+            else { setExpanded(true); setActive(false); }
           }}
         >
-          {badge > 0 ? <MenuBadge count={badge} /> : <RefreshCw size={14} strokeWidth={2} />}
+          {round && prefs.animateMenuBarIcon ? <Spinner /> : prefs.hideDockIcon && badge > 0 ? <MenuBadge count={badge} /> : <RefreshCw size={14} strokeWidth={2} />}
         </button>
       </div>
 
@@ -516,9 +532,26 @@ export default function PopoverDemo({
                 >
                   {round ? <Spinner /> : <PopoverGlyph name="refresh" size={14} />}
                 </ActionButton>
-                <span className="pd-icon-static" title={t("Settings")}>
+                <ActionButton
+                  className="pd-icon-button"
+                  title={t("Settings")}
+                  aria-label={t("Settings")}
+                  onClick={() => {
+                    collapse();
+                    setSettings("open");
+                    setActive(true);
+                    const desktop = desktopRef.current!;
+                    const bounds = desktop.getBoundingClientRect();
+                    if (bounds.top < 0 || bounds.bottom > window.innerHeight) {
+                      desktop.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+                    }
+                    if (settings === "open") {
+                      desktop.querySelector<HTMLElement>(".dg-sidebar:not([inert]) input, .dg-sidebar-toggle")?.focus({ preventScroll: true });
+                    }
+                  }}
+                >
                   <PopoverGlyph name="settings" size={16} />
-                </span>
+                </ActionButton>
               </div>
             </div>
             <div className="pd-status-row">
@@ -619,6 +652,7 @@ export default function PopoverDemo({
                             <AppRow
                               key={app.bundleID}
                               app={app}
+                              runtimeTags={prefs.appRuntimeTags}
                               state={failedIDs.has(app.bundleID)
                                 ? { kind: "failed", retrying: retrying.includes(app), disabled: !!round }
                                 : stateOf(app)}
@@ -647,12 +681,12 @@ export default function PopoverDemo({
           </div>
 
           <div className="pd-cli">
-            {data.homebrewUpdates > 0 && (
+            {brewUpdates > 0 && (
               <ToolRow
                 icon={<Coffee size={15} strokeWidth={1.6} />}
                 title="Homebrew"
                 state={brew}
-                pending={t("%lld updates", data.homebrewUpdates)}
+                pending={t("%lld updates", brewUpdates)}
                 running={t("Running brew upgrade…")}
                 t={t}
                 onUpdate={runBrew}

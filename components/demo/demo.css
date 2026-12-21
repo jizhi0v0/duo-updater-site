@@ -232,7 +232,8 @@
     transition: opacity 0s var(--pd-dismiss);
   }
 
-  .pd-desktop:has(> .pd-panel[inert])::after {
+  /* A wallpaper-only overlay would also cover an open Settings window. */
+  .pd-desktop:has(> .pd-panel[inert]):not(:has(.pd-workspace:not([data-state="closed"])))::after {
     content: "";
     position: absolute;
     inset: 0;

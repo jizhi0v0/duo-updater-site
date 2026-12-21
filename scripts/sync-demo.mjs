@@ -114,7 +114,7 @@ const APP_STRINGS = [
 
 // Site locale id → the app catalog's language, and → macOS's own folder name
 // for the same language in system frameworks.
-const LANGUAGES = [
+export const LANGUAGES = [
   { site: "en", app: "en", system: "en" },
   { site: "de", app: "de", system: "de" },
   { site: "es", app: "es", system: "es" },
@@ -144,6 +144,31 @@ function placeholders(value) {
   return value.replace(/%(lld|d|ld)/g, "{n}").replace(/%@/g, "{s}");
 }
 
+export function catalogStrings(catalog, app, keys) {
+  const strings = {};
+  for (const [id, key] of Object.entries(keys)) {
+    const entry = catalog.strings[key];
+    if (!entry) fail(`the app's string catalog has no "${key}"`);
+    const localized = entry.localizations?.[app];
+    if (localized?.stringUnit) {
+      strings[id] = placeholders(localized.stringUnit.value);
+    } else if (localized?.variations?.plural) {
+      strings[id] = Object.fromEntries(
+        Object.entries(localized.variations.plural).map(([form, unit]) => [
+          form,
+          placeholders(unit.stringUnit.value),
+        ]),
+      );
+    } else if (app === catalog.sourceLanguage) {
+      // The source language stores nothing for a key that is its own text.
+      strings[id] = placeholders(key);
+    } else {
+      fail(`"${key}" has no ${app} translation in the app's catalog`);
+    }
+  }
+  return strings;
+}
+
 async function readCatalogStrings(appRepo) {
   const catalog = JSON.parse(await readFile(join(appRepo, "App/Resources/Localizable.xcstrings"), "utf8"));
   const system = JSON.parse(
@@ -151,27 +176,7 @@ async function readCatalogStrings(appRepo) {
   );
   const out = {};
   for (const { site, app, system: systemLang } of LANGUAGES) {
-    const strings = {};
-    for (const key of APP_STRINGS) {
-      const entry = catalog.strings[key];
-      if (!entry) fail(`the app's string catalog has no "${key}"`);
-      const localized = entry.localizations?.[app];
-      if (localized?.stringUnit) {
-        strings[key] = placeholders(localized.stringUnit.value);
-      } else if (localized?.variations?.plural) {
-        strings[key] = Object.fromEntries(
-          Object.entries(localized.variations.plural).map(([form, unit]) => [
-            form,
-            placeholders(unit.stringUnit.value),
-          ]),
-        );
-      } else if (app === catalog.sourceLanguage) {
-        // The source language stores nothing for a key that is its own text.
-        strings[key] = placeholders(key);
-      } else {
-        fail(`"${key}" has no ${app} translation in the app's catalog`);
-      }
-    }
+    const strings = catalogStrings(catalog, app, Object.fromEntries(APP_STRINGS.map(key => [key, key])));
     const table = system[systemLang];
     if (!table?.[NO_RESULTS] || !table?.[NO_RESULTS_HINT]) {
       fail(`SwiftUI has no ${systemLang} empty-search strings`);

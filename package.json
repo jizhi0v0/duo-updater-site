@@ -7,10 +7,12 @@
     "build": "next build",
     "start": "next start",
     "sync": "node scripts/sync-content.mjs",
-    "sync:playground": "node scripts/sync-playground.mjs"
+    "sync:playground": "node scripts/sync-playground.mjs",
+    "test:settings": "node --test scripts/settings.test.mjs",
+    "sync:settings": "node scripts/sync-settings.mjs"
   },
   "dependencies": {
-    "@duoupdater/glass": "file:vendor/duoupdater-glass-0.2.0.tgz",
+    "@duoupdater/glass": "file:vendor/duoupdater-glass-0.3.0-rc.0.tgz",
     "@vercel/analytics": "^2.0.1",
     "@vercel/speed-insights": "^2.0.0",
     "lucide-react": "^1.59.0",
@@ -30,6 +32,7 @@
     "@types/node": "^22.20.5",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
+    "playwright": "^1.66.0",
     "typescript": "^7.0.2"
   }
 }

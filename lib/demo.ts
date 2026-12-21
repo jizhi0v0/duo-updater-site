@@ -1,8 +1,7 @@
-// The home page's live popover reads two files that `npm run sync -- --demo` writes from
-// the real product (scripts/sync-demo.mjs): the apps it lists, and the app's own
-// words for everything it shows. Imported on the server only; a page passes its
-// one language down, not all eleven.
+// Load only the active language into the demo. The menu snapshot and
+// the pinned settings catalog have independent refresh scripts.
 import appStrings from "@/content/app-strings.json";
+import settingsStrings from "@/content/settings-strings.json";
 import demo from "@/content/demo-apps.json";
 import type { LocaleID } from "@/i18n/locales";
 
@@ -29,7 +28,8 @@ export type ToolGroup = { name: string; updates: number };
 export interface DemoData {
   selfVersion: string;
   apps: DemoApp[];
-  homebrewUpdates: number;
+  /** Zero updates on an installed copy, or null for a demo without Homebrew. */
+  homebrewUpdates: number | null;
   toolGroups: ToolGroup[];
 }
 
@@ -43,5 +43,5 @@ export function demoData(): DemoData {
 }
 
 export function demoStrings(locale: LocaleID): AppStrings {
-  return (appStrings as Record<string, AppStrings>)[locale];
+  return { ...appStrings[locale], ...settingsStrings[locale] };
 }
