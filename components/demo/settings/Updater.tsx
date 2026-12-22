@@ -67,6 +67,7 @@ export function Updater({ open, sidebar, compact, showSidebar, prefs, change, br
   const [reveal, setReveal] = useState<{ id: string }>();
   const [query, search] = useState("");
   const count = prefs.concurrency;
+  const tint = { "--pd-page-color": page.color } as CSSProperties;
   const groups = useMemo(() => results(query, count, t, locale), [query, count, t, locale]);
   const selected = query.trim() && hit ? "hit-" + hit.id : page.id;
   const side = useRef<HTMLDivElement>(null);
@@ -89,7 +90,7 @@ export function Updater({ open, sidebar, compact, showSidebar, prefs, change, br
   }, [query]);
 
   return <>
-    <Window.Sidebar inert={!sidebar} aria-hidden={!sidebar}>
+    <Window.Sidebar style={tint} inert={!sidebar} aria-hidden={!sidebar}>
       <span data-grip="move" />
       <div className="dg-source" ref={side} onKeyDown={event => {
         if (event.key === "Escape" && !event.defaultPrevented && !event.nativeEvent.isComposing) {
@@ -115,7 +116,7 @@ export function Updater({ open, sidebar, compact, showSidebar, prefs, change, br
       focusSearch.current = show;
       showSidebar(show);
     }} />
-    <Window.Main style={{ "--page-color": page.color } as CSSProperties} inert={compact && sidebar}>
+    <Window.Main style={tint} inert={compact && sidebar}>
       <Window.Toolbar><span>{t(page.label)}</span></Window.Toolbar>
       <Window.Content key={page.id}>
         <div className="settings-page">

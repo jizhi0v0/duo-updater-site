@@ -170,6 +170,355 @@ for (const [locale, settings] of Object.entries({
   });
 }
 
+async function choose(picker, name) {
+  await picker.click();
+  await picker.page().getByRole("option", { name, exact: true }).click();
+  assert.equal(await picker.innerText(), name);
+}
+
+test("the picker aligns the checked row, separates hover from selection and cancels on Escape", async t => {
+  const { page, frame } = await desktop(t, { colorScheme: "dark" });
+  const picker = frame.getByRole("combobox", { name: "Check for updates" });
+  await picker.click();
+  const list = frame.getByRole("listbox", { name: "Check for updates" });
+  const six = list.getByRole("option", { name: "Every 6 hours" });
+  const hour = list.getByRole("option", { name: "Every hour" });
+  const button = await picker.boundingBox();
+  const row = await six.boundingBox();
+  assert.ok(Math.abs(button.y + button.height / 2 - row.y - row.height / 2) <= 1);
+  assert.equal(await picker.evaluate(el => getComputedStyle(el).outlineStyle), "none");
+  await hour.hover();
+  assert.equal(await picker.getAttribute("aria-activedescendant"), await hour.getAttribute("id"));
+  assert.equal(await six.getAttribute("aria-selected"), "true");
+  await page.keyboard.press("Escape");
+  assert.ok(await list.isHidden());
+  assert.equal(await picker.innerText(), "Every 6 hours");
+  assert.ok(await picker.evaluate(el => el === document.activeElement));
+  assert.equal(await picker.evaluate(el => getComputedStyle(el).outlineStyle), "none");
+  await choose(picker, "Every hour");
+  assert.equal(await picker.evaluate(el => getComputedStyle(el).outlineStyle), "none");
+  await picker.press("Space");
+  await picker.press("Home");
+  await picker.press("ArrowDown");
+  await picker.press("Enter");
+  assert.equal(await picker.innerText(), "Every 5 minutes");
+  assert.ok(await picker.evaluate(el => el === document.activeElement && getComputedStyle(el).outlineStyle !== "none"));
+  await picker.click();
+  await frame.locator(".dg-toolbar").click();
+  assert.ok(await list.isHidden());
+});
+
+test("keyboard focus reaches both accessories and mouse drag commits exactly the row released", async t => {
+  const { page, frame } = await desktop(t);
+  const picker = frame.getByRole("combobox").first();
+  await frame.getByRole("checkbox").first().focus();
+  await page.keyboard.press("Tab");
+  assert.ok(await picker.evaluate(el => el === document.activeElement && getComputedStyle(el).outlineStyle !== "none"));
+  await picker.press("Space");
+  await picker.press("Escape");
+  assert.ok(await picker.evaluate(el => el === document.activeElement && getComputedStyle(el).outlineStyle !== "none"));
+  await picker.hover();
+  await page.mouse.down();
+  const target = await frame.getByRole("option", { name: "Once a day" }).boundingBox();
+  await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2, { steps: 5 });
+  await page.mouse.up();
+  assert.equal(await picker.innerText(), "Once a day");
+  assert.equal(await picker.getAttribute("aria-expanded"), "false");
+
+  const item = frame.locator("[data-setting=setappBackgroundUpdates]");
+  await item.getByRole("checkbox").focus();
+  await page.keyboard.press("Tab");
+  await frame.getByRole("tooltip").waitFor();
+  assert.ok(await item.getByRole("button").evaluate(el => el === document.activeElement));
+  await page.keyboard.press("Escape");
+  assert.ok(await frame.getByRole("tooltip").isHidden());
+});
+
+test("secondary gestures preserve the choice and the next keyboard focus", async t => {
+  const { page, frame } = await desktop(t);
+  const picker = frame.getByRole("combobox").first();
+  await frame.getByRole("checkbox").first().focus();
+  await picker.click({ modifiers: ["Control"] });
+  assert.equal(await picker.getAttribute("aria-expanded"), "false");
+  await page.keyboard.press("Tab");
+  assert.ok(await picker.evaluate(el => document.activeElement === el && getComputedStyle(el).outlineStyle !== "none"));
+  await picker.press("Space");
+  const five = frame.getByRole("option", { name: "Every 5 minutes" });
+  await five.click({ modifiers: ["Control"] });
+  assert.equal(await picker.innerText(), "Every 6 hours");
+  assert.doesNotMatch(await frame.locator(".dg-form-footer").first().innerText(), /60\/hour/);
+});
+
+test("releasing Control before the mouse button does not open or commit the picker", async t => {
+  const { page, frame } = await desktop(t);
+  const picker = frame.getByRole("combobox").first();
+  const secondaryPress = async target => {
+    await target.hover();
+    await page.keyboard.down("Control");
+    await page.mouse.down();
+    await page.keyboard.up("Control");
+    await page.mouse.up();
+  };
+  await secondaryPress(picker);
+  assert.equal(await picker.getAttribute("aria-expanded"), "false");
+  await picker.click();
+  await secondaryPress(frame.getByRole("option", { name: "Every 5 minutes" }));
+  assert.equal(await picker.innerText(), "Every 6 hours");
+  assert.equal(await frame.locator(".rate-caution").count(), 0);
+  await page.keyboard.press("Escape");
+  await choose(picker, "Every hour");
+});
+
+test("the picker label forwards an ordinary click but neither Control release order", async t => {
+  const { page, frame } = await desktop(t);
+  const picker = frame.getByRole("combobox").first();
+  const label = frame.locator("[data-setting=checkFrequency] label");
+  for (const open of [false, true]) {
+    for (const releaseControlFirst of [true, false]) {
+      await label.hover();
+      await page.keyboard.down("Control");
+      await page.mouse.down();
+      if (releaseControlFirst) await page.keyboard.up("Control");
+      await page.mouse.up();
+      if (!releaseControlFirst) await page.keyboard.up("Control");
+      assert.equal(await picker.getAttribute("aria-expanded"), String(open));
+    }
+    await label.click();
+    assert.equal(await picker.getAttribute("aria-expanded"), String(!open));
+  }
+  assert.equal(await picker.innerText(), "Every 6 hours");
+});
+
+test("a new press on the label cannot continue a drag from the picker arrow", async t => {
+  const { page, frame } = await desktop(t);
+  const row = frame.locator("[data-setting=checkFrequency]");
+  const picker = row.getByRole("combobox");
+  const box = await picker.boundingBox();
+  const hour = row.getByRole("option", { name: "Every hour", exact: true });
+  for (const releaseControlFirst of [true, false]) {
+    // Release on the exposed arrow, outside the newly opened list.
+    await page.mouse.click(box.x + box.width - 4, box.y + box.height / 2);
+    await hour.waitFor();
+    await row.locator("label").hover();
+    await page.keyboard.down("Control");
+    await page.mouse.down();
+    await hour.hover();
+    if (releaseControlFirst) await page.keyboard.up("Control");
+    await page.mouse.up();
+    if (!releaseControlFirst) await page.keyboard.up("Control");
+    assert.equal(await picker.innerText(), "Every 6 hours");
+    assert.equal(await picker.getAttribute("aria-expanded"), "true");
+    await page.keyboard.press("Escape");
+  }
+  await choose(picker, "Every hour");
+});
+
+test("dragging out of the picker and releasing on its label dismisses without a choice", async t => {
+  const { page, frame } = await desktop(t);
+  const row = frame.locator("[data-setting=checkFrequency]");
+  const picker = row.getByRole("combobox");
+  const label = row.locator("label");
+  await picker.hover();
+  await page.mouse.down();
+  await row.getByRole("listbox").waitFor();
+  await label.hover();
+  await page.mouse.up();
+  assert.equal(await picker.getAttribute("aria-expanded"), "false");
+  assert.equal(await picker.innerText(), "Every 6 hours");
+  await label.click();
+  await row.getByRole("option", { name: "Once a day" }).click();
+  assert.equal(await picker.innerText(), "Once a day");
+});
+
+test("a secondary button release cannot finish a primary drag", async t => {
+  const { page, frame } = await desktop(t);
+  const picker = frame.getByRole("combobox").first();
+  await picker.hover();
+  await page.mouse.down();
+  await frame.getByRole("option", { name: "Every 5 minutes" }).hover();
+  await page.mouse.down({ button: "right" });
+  await page.mouse.up();
+  await page.mouse.up({ button: "right" });
+  assert.equal(await picker.innerText(), "Every 6 hours");
+  assert.equal(await frame.locator(".rate-caution").count(), 0);
+});
+
+test("Escape cancels a held press even if the keyboard reopens the menu before release", async t => {
+  const { page, frame } = await desktop(t, { reducedMotion: "no-preference" });
+  const picker = frame.getByRole("combobox").first();
+  const cancel = async () => {
+    assert.equal(await picker.getAttribute("aria-expanded"), "true");
+    await page.keyboard.press("Escape");
+    await frame.locator(".dg-picker-menu:popover-open").waitFor({ state: "detached" });
+  };
+  for (const reopen of [false, true]) {
+    await picker.hover();
+    await page.mouse.down();
+    await cancel();
+    if (reopen) {
+      await page.keyboard.press("Space");
+      await cancel();
+    }
+    await page.mouse.up();
+    assert.equal(await picker.getAttribute("aria-expanded"), "false");
+  }
+  await choose(picker, "Every hour");
+});
+
+test("a press on the open picker chevron cannot undo keyboard dismissal or selection", async t => {
+  const { page, frame } = await desktop(t, { reducedMotion: "no-preference" });
+  const picker = frame.getByRole("combobox").first();
+  const menu = frame.locator(".dg-picker-menu:popover-open");
+  for (const action of ["cancel", "choose", "click"]) {
+    await picker.click();
+    await menu.waitFor();
+    const box = await picker.boundingBox();
+    await page.mouse.move(box.x + box.width - 4, box.y + box.height / 2);
+    await page.mouse.down();
+    if (action !== "click") {
+      await page.keyboard.press("Escape");
+      await menu.waitFor({ state: "detached" });
+      await page.keyboard.press("Space");
+      await menu.waitFor();
+      if (action === "choose") await page.keyboard.press("ArrowDown");
+      await page.keyboard.press(action === "choose" ? "Enter" : "Escape");
+      await menu.waitFor({ state: "detached" });
+    }
+    await page.mouse.up();
+    assert.equal(await picker.getAttribute("aria-expanded"), "false");
+    assert.equal(await picker.innerText(), action === "cancel" ? "Every 6 hours" : "Once a day");
+  }
+});
+
+test("a clamped menu highlights the row at the press without committing on release", async t => {
+  const { page, frame } = await desktop(t);
+  const picker = frame.getByRole("combobox").first();
+  await picker.evaluate(el => window.scrollBy(0, el.getBoundingClientRect().top - 48));
+  const box = await picker.boundingBox();
+  const x = box.x + box.width / 2, y = box.y + box.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  const list = frame.getByRole("listbox", { name: "Check for updates" });
+  const under = await list.evaluate((el, [x, y]) => {
+    const row = document.elementFromPoint(x, y)?.closest('[role="option"]');
+    return row && el.contains(row) && row.id;
+  }, [x, y]);
+  assert.ok(under);
+  assert.notEqual(under, await list.getByRole("option", { selected: true }).getAttribute("id"));
+  assert.equal(await list.locator("[data-active]").getAttribute("id"), under);
+  await page.mouse.up();
+  assert.equal(await picker.innerText(), "Every 6 hours");
+  assert.ok(await list.isVisible());
+});
+
+for (const reducedMotion of ["reduce", "no-preference"]) {
+  test(`keyboard scrolling and Tab from a clipped explanation (motion: ${reducedMotion})`, async t => {
+    const { page, frame } = await desktop(t, { viewport: { width: 1000, height: 210 }, reducedMotion });
+    // Wait for both the desktop scroll and the window's opening transform.
+    await frame.evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
+    await page.waitForFunction(() => {
+      const bounds = document.querySelector(".pd-desktop").getBoundingClientRect();
+      return Math.abs(bounds.top + bounds.bottom - innerHeight) < 2;
+    });
+    const item = frame.locator("[data-setting=setappBackgroundUpdates]");
+    await frame.locator(".dg-body").evaluate(n => { n.scrollTop = n.scrollHeight; });
+    await item.getByRole("button").evaluate(el => el.scrollIntoView({ block: "center" }));
+    await item.getByRole("checkbox").focus();
+    await page.keyboard.press("Tab");
+    const tip = item.getByRole("tooltip");
+    await tip.waitFor();
+    const pos = () => tip.evaluate(el => {
+      const text = el.firstElementChild;
+      return [text.scrollTop, text.scrollHeight - text.clientHeight, window.scrollY];
+    });
+    const [top, end, pageY] = await pos();
+    assert.ok(top === 0 && end > 0);
+    await page.keyboard.press("ArrowDown");
+    assert.ok((await pos())[0] > 0);
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("End");
+    assert.deepEqual(await pos(), [end, end, pageY]);
+    await page.keyboard.press("Home");
+    assert.deepEqual(await pos(), [0, end, pageY]);
+    await page.keyboard.press("End");
+    assert.deepEqual(await pos(), [end, end, pageY]);
+    // WebKit may skip the checkbox. Tab should reach a control on the next row
+    // immediately and stay there even when the old tooltip finishes fading.
+    const next = frame.locator("[data-setting=brewFallback]");
+    const onNextControl = () => next.evaluate(row => [...row.querySelectorAll("input, button")].includes(document.activeElement));
+    await page.keyboard.press("Tab");
+    assert.ok(await onNextControl());
+    await item.locator('[role="tooltip"]:popover-open').waitFor({ state: "detached" });
+    assert.ok(await onNextControl());
+  });
+}
+
+test("tap selects a row and toggles help in a compact window", async t => {
+  const { frame } = await desktop(t, { hasTouch: true, viewport: { width: 585, height: 820 } });
+  const picker = frame.getByRole("combobox").first();
+  await picker.tap();
+  await frame.getByRole("option", { name: "Every 30 minutes" }).tap();
+  assert.equal(await picker.innerText(), "Every 30 minutes");
+  const button = frame.locator("[data-setting=setappBackgroundUpdates]").getByRole("button");
+  await button.tap();
+  const tip = frame.getByRole("tooltip");
+  await tip.waitFor();
+  const box = await tip.boundingBox();
+  const stage = await frame.page().locator(".pd-workspace").boundingBox();
+  assert.ok(box.x >= stage.x && box.x + box.width <= stage.x + stage.width);
+  await button.tap();
+  assert.ok(await tip.isHidden());
+});
+
+test("a dismissing menu yields the pointer and cannot close a subsequent opening", async t => {
+  const { page, frame } = await desktop(t, { reducedMotion: "no-preference" });
+  const picker = frame.getByRole("combobox").first();
+  await picker.click();
+  const menu = frame.getByRole("listbox", { name: "Check for updates" });
+  const selected = menu.getByRole("option", { selected: true });
+  assert.equal(await picker.getAttribute("aria-activedescendant"), await selected.getAttribute("id"));
+  await page.mouse.move(1, 1);
+  await page.waitForFunction(() => !document.querySelector(".dg-picker-menu [data-active]"));
+  await picker.press("Escape");
+  assert.ok(await menu.isHidden());
+  assert.equal(await picker.evaluate(el => getComputedStyle(el).outlineStyle), "none");
+  const field = await picker.boundingBox();
+  await page.mouse.click(field.x + field.width / 2, field.y + field.height / 2);
+  await page.waitForTimeout(300);
+  assert.ok(await menu.isVisible());
+  await picker.press("Escape");
+  await frame.locator(".dg-picker-menu:popover-open").waitFor({ state: "detached" });
+});
+
+test("information floats above the icon without resizing the form or toggling its checkbox", async t => {
+  const { frame, page } = await desktop(t);
+  const item = frame.locator("[data-setting=setappBackgroundUpdates]");
+  const button = item.getByRole("button");
+  const tip = frame.getByRole("tooltip");
+  const body = frame.locator(".dg-body");
+  await body.evaluate(el => { el.scrollTop = el.scrollHeight; });
+  const before = await item.boundingBox();
+  const position = await body.evaluate(el => [el.scrollHeight, el.scrollTop]);
+  await button.hover();
+  await tip.waitFor();
+  assert.match(await tip.innerText(), /Setapp keeps running/);
+  assert.ok((await tip.boundingBox()).y + (await tip.boundingBox()).height < (await button.boundingBox()).y);
+  await button.click();
+  await page.mouse.move(1, 1);
+  await page.waitForTimeout(300);
+  assert.ok(await tip.isVisible());
+  assert.deepEqual(await item.boundingBox(), before);
+  assert.deepEqual(await body.evaluate(el => [el.scrollHeight, el.scrollTop]), position);
+  assert.ok(await item.getByRole("checkbox").isChecked());
+  await page.keyboard.press("Escape");
+  assert.ok(await tip.isHidden());
+  assert.ok(await button.evaluate(node => document.activeElement === node));
+  await button.click();
+  await tip.waitFor();
+  await body.evaluate(el => { el.scrollTop = 0; });
+  await tip.waitFor({ state: "hidden" });
+});
+
 test("General controls, conditional copy and the menu use the same session preferences", async t => {
   const { page, frame, menu, gear, button } = await desktop(t);
   const field = key => frame.locator('[data-setting="' + key + '"]');
@@ -180,35 +529,40 @@ test("General controls, conditional copy and the menu use the same session prefe
   assert.deepEqual(await frame.getByRole("checkbox").evaluateAll(nodes => nodes.map(n => n.checked)),
     [false, true, true, true, true, true, true, false, false]);
   const frequency = picker("checkFrequency");
-  assert.equal(await frequency.inputValue(), "six");
-  assert.equal(await frequency.locator("option").count(), 6);
+  assert.equal(await frequency.innerText(), "Every 6 hours");
+  await frequency.click();
+  assert.equal(await field("checkFrequency").getByRole("option").count(), 6);
+  await frequency.press("Escape");
   assert.match(await footer.innerText(), /Homebrew/);
-  await frequency.selectOption("five");
+  await choose(frequency, "Every 5 minutes");
   assert.match(await footer.innerText(), /60\/hour/);
-  await frequency.selectOption("half");
+  await choose(frequency, "Every 30 minutes");
   assert.doesNotMatch(await footer.innerText(), /60\/hour/);
-  await frequency.selectOption("manual");
+  await choose(frequency, "Only when I check");
   assert.doesNotMatch(await footer.innerText(), /Homebrew|Command-line tools/);
   await field("hideDockIcon").getByRole("checkbox").uncheck();
   assert.equal(await frame.locator(".dg-form-group").first().locator(".dg-form-footer").count(), 0);
   await field("appRuntimeTags").getByRole("checkbox").uncheck();
-  assert.equal(await picker("appStoreUpdates").inputValue(), "full");
-  assert.equal(await picker("appStoreUpdates").locator("option").count(), 1);
-  assert.equal(await picker("selfUpdatingApps").inputValue(), "overwrite");
-  await picker("selfUpdatingApps").selectOption("defer");
+  assert.equal(await picker("appStoreUpdates").innerText(), "Full download");
+  await picker("appStoreUpdates").click();
+  assert.equal(await field("appStoreUpdates").getByRole("option").count(), 1);
+  await picker("appStoreUpdates").press("Escape");
+  assert.equal(await picker("selfUpdatingApps").innerText(), "Always replace");
+  await choose(picker("selfUpdatingApps"), "Defer while running");
   assert.match(await field("selfUpdatingApps").innerText(), /Nothing touches/);
-  assert.equal(await picker("testFlightDetection").inputValue(), "off");
-  await picker("testFlightDetection").selectOption("fresh");
+  assert.equal(await picker("testFlightDetection").innerText(), "Off");
+  await choose(picker("testFlightDetection"), "Keep it fresh");
   assert.match(await field("testFlightDetection").innerText(), /once an hour/);
   await field("brewFallback").getByRole("button").click();
-  await frame.locator(".setting-help").waitFor();
+  await frame.getByRole("tooltip").waitFor();
   await button("Close Settings").click();
   assert.equal(await menu.locator(".pd-badge").count(), 0);
   await menu.click();
   assert.equal(await page.locator(".pd-mark:visible").count(), 0);
   await gear.click();
-  assert.equal(await frequency.inputValue(), "manual");
-  assert.equal(await picker("testFlightDetection").inputValue(), "fresh");
+  assert.equal(await frequency.innerText(), "Only when I check");
+  assert.equal(await picker("testFlightDetection").innerText(), "Keep it fresh");
+  assert.ok(await frame.getByRole("tooltip").isHidden());
 });
 
 test("concurrency clamps, stops on blur and updates the searchable title", async t => {
@@ -294,11 +648,34 @@ test("secondary presses on the inactive frame and green button preserve the fore
   assert.ok(await green.evaluate(node => document.activeElement === node));
 });
 
+test("releasing Control before the mouse cannot activate a background picker", async t => {
+  const { page, frame, menu } = await desktop(t);
+  const picker = frame.getByRole("combobox").first();
+  await menu.click();
+  const search = page.locator(".pd-search input");
+  await search.focus();
+  // The foreground menu covers the right side of the field.
+  const position = { x: 8, y: 12 };
+  await picker.hover({ position });
+  await page.keyboard.down("Control");
+  await page.mouse.down();
+  await page.keyboard.up("Control");
+  await page.mouse.up();
+  assert.equal(await menu.getAttribute("aria-expanded"), "true");
+  assert.ok(await search.evaluate(el => document.activeElement === el));
+  assert.equal(await picker.getAttribute("aria-expanded"), "false");
+  await picker.click({ position });
+  assert.equal(await menu.getAttribute("aria-expanded"), "false");
+  assert.equal(await picker.getAttribute("aria-expanded"), "true");
+  await page.keyboard.press("Escape");
+  assert.equal(await picker.innerText(), "Every 6 hours");
+});
+
 test("closing before a search reveal cancels the scroll and highlight", async t => {
   const { frame, page, search, button, menu, gear } = await desktop(t, { reducedMotion: "no-preference" });
   const body = frame.locator(".dg-body");
-  const frequency = frame.locator("[data-setting=checkFrequency] select");
-  await frequency.selectOption("daily");
+  const frequency = frame.getByRole("combobox", { name: "Check for updates" });
+  await choose(frequency, "Once a day");
   await body.evaluate(node => { node.scrollTop = 271; });
   await search.fill("TestFlight");
   await search.press("Tab");
@@ -311,7 +688,7 @@ test("closing before a search reveal cancels the scroll and highlight", async t 
   await page.locator(".pd-settings:not([data-motion])").waitFor();
   assert.equal(await frame.locator("[data-revealed]").count(), 0);
   assert.equal(await body.evaluate(node => node.scrollTop), 271);
-  assert.equal(await frequency.inputValue(), "daily");
+  assert.equal(await frequency.innerText(), "Once a day");
 });
 
 test("restoring a folded window with a hidden sidebar focuses its toggle", async t => {

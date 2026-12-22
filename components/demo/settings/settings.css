@@ -46,18 +46,41 @@
   }
 }
 .pd-settings .preview-note { opacity: .65; font-size: 12px; }
-.pd-settings .setting-info { border: none; padding: 0; color: inherit; background: none; }
-.pd-settings .setting-info:hover { opacity: 1; }
 .pd-settings .rate-caution svg { flex: none; color: #ec9900; }
 .pd-settings .dg-empty > svg { margin: 0 auto; }
 @media (prefers-reduced-motion: no-preference) {
   .pd-settings { animation: pd-open .25s ease-out; }
   @keyframes pd-open { from { transform: scale(.98); } 60% { transform: scale(1.001); } }
 }
+@property --pd-page-color {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+/* The page colour reaches into the top of the sidebar. Leave the underlying
+   wallpaper material and the foreground controls independent of this wash. */
+.pd-settings .dg-sidebar { isolation: isolate; }
+.pd-settings .dg-list { --dg-accent: #007aff; }
+@media (prefers-reduced-motion: no-preference) {
+  .pd-settings :is(.dg-sidebar, .dg-main) { transition: --pd-page-color .28s ease-out; }
+}
+@media (forced-colors: none) {
+  .pd-settings .dg-frame:not([data-inactive]) .dg-sidebar::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+    background: radial-gradient(ellipse 530px 480px at 80% 40px,
+      light-dark(color-mix(in srgb, var(--pd-page-color) 5%, transparent),
+                 color-mix(in srgb, var(--pd-page-color) 11%, transparent)), transparent);
+  }
+}
 .pd-settings .dg-main {
   background:
-    radial-gradient(circle 520px at top left, color-mix(in srgb, var(--page-color, #8e8e93) 16%, transparent), transparent),
-    radial-gradient(circle 420px at bottom right, color-mix(in srgb, var(--page-color, #8e8e93) 10%, transparent), transparent),
+    radial-gradient(circle 520px at top left, color-mix(in srgb, var(--pd-page-color) 16%, transparent), transparent),
+    radial-gradient(circle 420px at bottom right, color-mix(in srgb, var(--pd-page-color) 10%, transparent), transparent),
     light-dark(white, #282525);
 }
 .page-icon {
@@ -99,9 +122,6 @@
 }
 .general-groups { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
 .rate-caution { display: flex; align-items: start; gap: 5px; }
-.setting-info { width: 19px; height: 16px; vertical-align: middle; margin-left: 1px; opacity: .55; }
-.setting-info[aria-expanded=true] { color: #0088ff; opacity: 1; }
-.setting-help { margin-top: 8px; padding: 10px; background: var(--dg-selected); border-radius: 8px; font-size: 12px; }
 .dg-form-row[data-setting]::after {
   position: absolute;
   content: "";

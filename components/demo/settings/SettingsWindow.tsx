@@ -28,6 +28,7 @@ export default function SettingsWindow({ state, active, activate, dismiss, toggl
   brewInstalled: boolean;
 }) {
   const stage = useRef<HTMLDivElement>(null);
+  const blockedPress = useRef(false);
   const labels = windowLabels[content.locale.toLowerCase() as LocaleID];
   const [canvas, setCanvas] = useState<Size>();
   const [placement, place] = useState<Bounds | null>(null);
@@ -88,18 +89,19 @@ export default function SettingsWindow({ state, active, activate, dismiss, toggl
   };
 
   return (
-    <div ref={stage} className="pd-workspace" data-state={state}
+    <div ref={stage} className="pd-workspace" data-dg-desktop="" data-state={state}
       onPointerDownCapture={event => {
-        // A secondary gesture can produce pointerdown, contextmenu and
-        // (on Control-click) a separate click. Keep the foreground focus.
-        if (drag || (background && (!event.isPrimary || event.button !== 0 || event.ctrlKey))) {
+        // Control can be released before click. A blocked pointerdown
+        // never reaches the control, so remember it here until click.
+        blockedPress.current = !!drag || (background && (!event.isPrimary || event.button !== 0 || event.ctrlKey));
+        if (blockedPress.current) {
           event.preventDefault();
           event.stopPropagation();
         } else if (background) activate();
       }}
       onContextMenuCapture={event => { if (background) event.stopPropagation(); }}
       onClickCapture={event => {
-        if (background && event.ctrlKey && event.detail) {
+        if (event.detail && (blockedPress.current || (background && event.ctrlKey))) {
           event.preventDefault();
           event.stopPropagation();
         }

@@ -12,7 +12,7 @@
     "sync:settings": "node scripts/sync-settings.mjs"
   },
   "dependencies": {
-    "@duoupdater/glass": "file:vendor/duoupdater-glass-0.3.0-rc.0.1.tgz",
+    "@duoupdater/glass": "file:vendor/duoupdater-glass-0.3.0-rc.1.tgz",
     "@vercel/analytics": "^2.0.1",
     "@vercel/speed-insights": "^2.0.0",
     "lucide-react": "^1.59.0",

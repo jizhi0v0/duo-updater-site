@@ -1,7 +1,7 @@
-import { Checkbox, FormGroup, FormRow, Picker, Stepper } from "@duoupdater/glass/forms";
+import { Checkbox, FormGroup, FormRow, InfoButton, Picker, Stepper } from "@duoupdater/glass/forms";
 import "@duoupdater/glass/forms.css";
-import { Info, TriangleAlert } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { TriangleAlert } from "lucide-react";
+import { useEffect, useRef } from "react";
 import type { Translate } from "@/lib/demo";
 import { detection, policy, schedule, store, type Preferences, type Toggle } from "./preferences";
 
@@ -14,7 +14,6 @@ export function General({ prefs, change, reveal, brewInstalled, t, labels }: {
   t: Translate;
 }) {
   const root = useRef<HTMLDivElement>(null);
-  const [info, setInfo] = useState<string>();
   useEffect(() => {
     if (!reveal) return;
     const row = root.current?.querySelector<HTMLElement>(`[data-setting="${reveal.id}"]`);
@@ -43,14 +42,13 @@ export function General({ prefs, change, reveal, brewInstalled, t, labels }: {
     return values.map(value => ({ value, label: t("option." + value) }));
   }
   function more(key: keyof Preferences) {
-    return <button type="button" className="setting-info" aria-label={label(key) + " ⓘ"}
-      aria-expanded={info === key} onClick={() => setInfo(info === key ? undefined : key)}><Info size={13} /></button>;
+    return <InfoButton label={t("More information") + " — " + label(key)}
+      text={t(key === "testFlightDetection" ? "note.testFlight" : "note." + key)} />;
   }
   function toggle(key: Toggle, detail = false, explanation = false) {
     return <FormRow data-setting={key}>
       <Checkbox label={label(key)} checked={prefs[key]} description={detail ? t("detail." + key) : undefined}
         accessory={explanation && more(key)} onChange={checked => change({ [key]: checked })} />
-      {explanation && info === key && <div className="setting-help">{t("note." + key)}</div>}
     </FormRow>;
   }
 
@@ -109,7 +107,6 @@ export function General({ prefs, change, reveal, brewInstalled, t, labels }: {
       <FormRow data-setting="testFlightDetection" description={t("detail." + prefs.testFlightDetection)}>
         <Picker trailing label={label("testFlightDetection")} value={prefs.testFlightDetection} options={options(detection)}
           accessory={more("testFlightDetection")} onChange={testFlightDetection => change({ testFlightDetection })} />
-        {info === "testFlightDetection" && <div className="setting-help">{t("note.testFlight")}</div>}
       </FormRow>
     </FormGroup>
   </div>;
