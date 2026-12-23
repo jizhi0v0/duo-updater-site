@@ -1,24 +1,21 @@
-/* The menu and its refraction are later siblings, above the desktop. */
-.pd-workspace {
-  position: absolute;
-  z-index: 0;
-  inset: 30px 0 0;
-  pointer-events: none;
-}
-.pd-settings, .pd-restore { pointer-events: auto; }
-.pd-restore {
-  position: absolute;
-  display: grid;
-  place-items: center;
-  border: 1px solid #fff6;
-  border-radius: 12px;
-  background: light-dark(#fffc, #222c);
-  color: var(--pd-text);
-  box-shadow: 0 4px 12px #0003;
-}
-.pd-restore:hover { filter: brightness(1.1); }
 .pd-settings :is(h2, p) { margin: 0; }
 .pd-settings .dg-form-footer > p + p { margin-top: 6px; }
+/* Confine the toolbar's backdrop to the document before the frame clips
+   its corners. Include the half-pixel divider along the moving left edge. */
+.pd-settings:not([data-folding]) .dg-main { clip-path: inset(0 0 0 -.5px); }
+/* As the sidebar gets narrower than the frame radius, its own corners
+   shrink with its box. Keep the backdrop out of both outer corners during
+   the slide, without replacing the separate minimize animation mask. */
+@container not style(--dg-open: 1) {
+  .pd-settings:not([data-folding]) .dg-sidebar {
+    --cutout: transparent calc(var(--dg-radius) - .5px), black var(--dg-radius);
+    mask:
+      linear-gradient(black 0 0),
+      radial-gradient(circle at right bottom, var(--cutout)) top left / var(--dg-radius) var(--dg-radius) no-repeat,
+      radial-gradient(circle at right top, var(--cutout)) bottom left / var(--dg-radius) var(--dg-radius) no-repeat;
+    mask-composite: subtract, add;
+  }
+}
 /* Preserve the 52pt inset at rest. Scrolled content passes under the
    toolbar so the material samples the live rows in the same scroll view. */
 .pd-settings:not([data-folding]) .dg-toolbar {
@@ -45,7 +42,6 @@
     backdrop-filter: none;
   }
 }
-.pd-settings .preview-note { opacity: .65; font-size: 12px; }
 .pd-settings .rate-caution svg { flex: none; color: #ec9900; }
 .pd-settings .dg-empty > svg { margin: 0 auto; }
 @media (prefers-reduced-motion: no-preference) {
@@ -108,11 +104,9 @@
   color: light-dark(#222, #f6f6f6);
   overflow-wrap: anywhere;
 }
-.page-intro { padding-bottom: 4px; }
-.page-intro h2 { font-size: 17px; font-weight: 600; line-height: 24px; letter-spacing: normal; }
-.pd-settings .page-intro p { font-size: 12px; margin-top: 3px; opacity: .66; line-height: 17px; }
-.result-preview { background: var(--dg-selected); padding: 14px; border-radius: 14px; }
-.result-preview small { display: block; opacity: .65; margin-bottom: 4px; }
+.page-intro { padding-bottom: 2px; }
+.page-intro h2 { font-size: 17px; font-weight: 600; line-height: 20px; letter-spacing: normal; }
+.pd-settings .page-intro p { font-size: 12px; margin-top: 3px; opacity: .66; line-height: 15px; }
 @container (width < 400px) {
   .settings-page { padding-inline: 12px; }
 }
@@ -120,9 +114,18 @@
   .pd-settings .dg-body { animation: page-in .28s ease-out; }
   @keyframes page-in { from { opacity: 0; } }
 }
+/* Preserve the 27.2 General reference metrics. The 27.3 pages
+   use the shorter title, caption and row baselines. */
+.page-intro:has(+ .general-groups) { padding-bottom: 4px; }
+.page-intro:has(+ .general-groups) h2 { line-height: 24px; }
+.pd-settings .page-intro:has(+ .general-groups) p { line-height: 17px; }
+.pd-settings .dg-checkbox:not(.general-groups *) { padding-block: .5px; }
+.pd-settings :is(.dg-description, .dg-form-footer):not(.general-groups *) { line-height: 13px; }
+.pd-settings .dg-form-row + .dg-form-row { padding-top: 9.5px; }
+.pd-settings .dg-form-heading:not(.general-groups *) { line-height: 14px; padding-bottom: 7px; }
 .general-groups { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
 .rate-caution { display: flex; align-items: start; gap: 5px; }
-.dg-form-row[data-setting]::after {
+:is(.dg-form-row, .pd-anchor)[data-setting]::after {
   position: absolute;
   content: "";
   inset: 4px;
@@ -137,7 +140,219 @@
   background: none;
   border: 2px solid #007aff;
 }
-.dg-form-row[data-revealed]::after { opacity: 1; }
+:is(.dg-form-row, .pd-anchor)[data-revealed]::after { opacity: 1; }
 @media (prefers-reduced-motion: no-preference) {
-  .dg-form-row[data-setting]::after { transition: opacity .3s ease-in-out; }
+  :is(.dg-form-row, .pd-anchor)[data-setting]::after { transition: opacity .3s ease-in-out; }
 }
+
+.pd-pair, .pd-warning, .pd-auto-row, .pd-disk, .pd-backup-list label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.pd-pair { flex-wrap: wrap; justify-content: space-between; }
+.pd-pair > .dg-text-field { flex: 1 1 110px; }
+.pd-warning { font-size: 12px; color: light-dark(#9c5000, #ffb047); }
+.pd-warning > :is(svg, button) { flex: none; }
+.pd-warning > button.dg-button { color: var(--pd-text); max-width: 40%; }
+.pd-auto[inert] { opacity: .5; }
+.pd-auto-row > div:first-of-type { flex: 1; min-width: 0; }
+.pd-auto-row small, .pd-disk small, .pd-backup-list small {
+  display: block;
+  font-size: 10px;
+  line-height: 14px;
+  color: light-dark(#0009, #fffa);
+}
+.pd-auto-row .dg-picker { max-width: 54%; }
+.pd-auto-row .dg-picker > div { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.pd-auto-row .dg-picker > span { max-width: 100%; }
+@container (width < 370px) {
+  .pd-auto-row { flex-wrap: wrap; }
+  .pd-auto-row .dg-picker { max-width: 100%; width: 100%; justify-content: end; }
+}
+.pd-explanation { display: grid; gap: 16px; color: light-dark(#222, #eee); font-size: 13px; }
+.pd-explanation strong { display: flex; align-items: center; gap: 10px; }
+.pd-explanation b { font-size: 15px; }
+.pd-explanation small { display: block; font-size: 10px; opacity: .7; }
+.pd-explanation details { font-size: 12px; }
+.pd-settings .pd-explanation p { margin-top: 8px; }
+.pd-board-form {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 12px;
+  min-height: 245px;
+}
+.pd-board-form > p { color: light-dark(#0009, #fff9); font-size: 12px; }
+.pd-board {
+  display: grid;
+  gap: 0 10px;
+  grid-template-columns: repeat(4, minmax(145px, 1fr));
+  grid-template-rows: auto minmax(0, 1fr);
+  position: relative;
+  min-height: 135px;
+  flex: 1;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.pd-board > section {
+  display: grid;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+  border-radius: 8px;
+  background: light-dark(#0000000c, #ffffff0d);
+  min-width: 0;
+}
+.pd-board > [data-target] { box-shadow: inset 0 0 0 2px #007aff; background: #007aff1c; }
+.pd-board header { border-bottom: .5px solid var(--pd-separator); padding: 8px 10px; }
+.pd-board header strong { display: flex; gap: 6px; justify-content: space-between; }
+.pd-board header small { display: block; font-size: 10px; line-height: 13px; margin-top: 4px; }
+.pd-board :is(header small, strong span), .pd-board .pd-tiles > p { opacity: .6; }
+.pd-tiles { overflow: auto; padding: 6px; scrollbar-width: thin; overscroll-behavior: contain; }
+.pd-tiles > p { display: grid; place-content: center; height: 100%; text-align: center; font-size: 12px; }
+.pd-tile { display: flex; align-items: center; padding-right: 6px; border-radius: 5px; margin-bottom: 2px; }
+.pd-tile > :is(span:first-child, button:first-child), .pd-floating {
+  display: flex;
+  align-items: center;
+  font: inherit;
+  padding: 4px 6px;
+  border: none;
+  background: none;
+  color: inherit;
+  min-width: 0;
+  flex: 1;
+  gap: 8px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.pd-tile > :first-child > span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.pd-tile img { pointer-events: none; flex: none; }
+.pd-tile[data-selected] { color: white; background: #007aff; }
+.pd-tile[data-moving] { opacity: .3; }
+.pd-floating {
+  position: absolute;
+  pointer-events: none;
+  translate: -12px -50%;
+  background: var(--dg-panel);
+  box-shadow: 0 2px 8px #0003;
+  border-radius: 6px;
+}
+.pd-disk {
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.pd-disk[aria-pressed]::before {
+  content: "";
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: .5px solid var(--pd-separator);
+  border-radius: 50%;
+  background: var(--pd-fill);
+}
+.pd-disk[aria-pressed=true]::before { background: white; box-shadow: inset 0 0 0 4px #007aff; }
+.pd-backup-list { overflow: auto; flex: 1; min-height: 110px; }
+.pd-backup-list label { padding-block: 10px; border-bottom: .5px solid var(--pd-separator); }
+.pd-backup-list label > :last-child { margin-left: auto; font-variant-numeric: tabular-nums; }
+.pd-backup-list b { color: #007aff; }
+
+.pd-anchor { position: relative; }
+.pd-settings :is(.pd-caption, .pd-storage-item code) {
+  font-size: 10px;
+  line-height: 13px;
+  color: light-dark(#0009, #fffa);
+}
+.pd-settings :is(div, p).pd-caption { margin-top: 3px; }
+.pd-settings :is(.pd-key, .pd-actions, .pd-line, .pd-icon-label, .pd-path, .pd-success, .pd-split) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.pd-settings .pd-line { gap: 12px; }
+.pd-line > div:first-of-type { flex: 1; min-width: 60px; }
+.pd-line > button.dg-button { max-width: 46%; }
+.pd-settings :is(.pd-icon-label, .pd-path, .pd-success) { gap: 5px; }
+.pd-settings :is(.pd-line, .pd-icon-label, .pd-path, .pd-success, .pd-disk) > :is(svg, img) { flex: none; }
+.pd-settings .pd-success { color: light-dark(#167443, #6ed991); font-size: 12px; }
+.pd-settings .pd-caption + .pd-actions, .pd-key, .pd-saved, .pd-budget { margin-top: 8px; }
+.pd-actions, .pd-key { flex-wrap: wrap; }
+.pd-key .dg-text-field { flex: 1 1 130px; }
+.pd-about > div:first-of-type { flex: 1 0 132px; }
+.pd-settings .pd-about { padding-block: 12px; gap: 14px; }
+.pd-settings .pd-about .pd-caption, .pd-settings .pd-about .pd-link { font-size: 12px; line-height: 16px; }
+.pd-about strong { font-size: 15px; line-height: 19px; font-weight: 600; }
+.pd-link {
+  max-width: 100%;
+  border: 0;
+  background: none;
+  padding: 0;
+  color: light-dark(#006ddd, #50a9ff);
+  font: inherit;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.pd-link > svg { display: block; }
+.pd-link:disabled { opacity: .4; }
+.pd-link:enabled:hover { text-decoration: underline; }
+.pd-link:active { filter: brightness(.8); }
+.pd-settings .pd-size { display: block; font: 600 17px/22px -apple-system, BlinkMacSystemFont, sans-serif; }
+.pd-size, .pd-storage-item > span, .pd-budget { font-variant-numeric: tabular-nums; }
+.pd-settings .pd-storage-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, max-content) 15px;
+  gap: 12px;
+}
+.pd-storage-item > span { color: var(--pd-secondary); }
+.pd-storage-item > button { align-self: start; color: var(--pd-secondary); }
+.pd-storage-item code {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: .75;
+  margin-top: 2px;
+}
+.pd-storage-item .dg-button { margin-top: 5px; font-size: 11px; padding-block: 2px; min-height: 20px; }
+.pd-path { text-align: left; }
+.pd-path svg { color: #33aaf4; fill: #5dbfff; }
+.pd-choices { display: grid; gap: 2px; }
+.pd-choices button {
+  padding: 6px 10px;
+  border-radius: 5px;
+  border: 0;
+  font: inherit;
+  color: inherit;
+  background: none;
+}
+.pd-choices [aria-pressed=true] { background: #007aff; color: white; }
+.pd-budget { font-size: 12px; }
+.pd-budget meter { width: 100%; }
+.pd-version { padding-block: 6px; }
+.pd-version progress { width: 80px; accent-color: #007aff; }
+.pd-settings .pd-split { gap: 1px; }
+.pd-split button:first-child { border-radius: 6px 0 0 6px; }
+.pd-split button:nth-child(2) { border-radius: 0 6px 6px 0; padding-inline: 6px; }
+.pd-split button svg { display: block; }
+@container (width < 370px) {
+  .pd-settings .pd-line { flex-wrap: wrap; }
+  .pd-settings .pd-about > button, .pd-settings .pd-line > button { max-width: 100%; }
+  .pd-settings .pd-storage-item { gap: 6px; }
+}
+
+.pd-channel-tag {
+  font: 600 10px/14px -apple-system, BlinkMacSystemFont, sans-serif;
+  text-transform: uppercase;
+  border-radius: 4px;
+  margin-left: 5px;
+  padding: 2px 4px;
+  background: #ff950028;
+  color: light-dark(#a95100, #ffc162);
+  vertical-align: middle;
+}
+.pd-settings .dg-tooltip > span:first-child { white-space: pre-line; }

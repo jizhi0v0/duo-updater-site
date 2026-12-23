@@ -7,6 +7,7 @@ import DownloadButton from "@/components/DownloadButton";
 import ScreenshotGallery from "@/components/ScreenshotGallery";
 import PopoverDemo from "@/components/demo/PopoverDemo";
 import { localeInfo, localizedPath, type LocaleID } from "@/i18n/locales";
+import { readReleases } from "@/lib/changelog";
 import { demoData, demoStrings } from "@/lib/demo";
 import { typeset } from "@/lib/typeset";
 import { fetchLatestRelease, REPO } from "@/lib/release";
@@ -24,10 +25,13 @@ import settingsShot from "@/public/screenshots/settings.png";
 import xcodeShot from "@/public/screenshots/xcode.png";
 
 export default async function HomePage({ locale }: { locale: LocaleID }) {
-  const [release, translate] = await Promise.all([
+  const [release, translate, notes] = await Promise.all([
     fetchLatestRelease(),
     getTranslations({ locale }),
+    readReleases(locale),
   ]);
+  const data = demoData();
+  const installed = notes.findIndex(entry => entry.version === data.selfVersion);
   // Every string on the page goes through the CJK line-break fixes.
   const t = (key: Parameters<typeof translate>[0]) => typeset(locale, translate(key));
   const isEnglish = locale === "en";
@@ -95,7 +99,12 @@ export default async function HomePage({ locale }: { locale: LocaleID }) {
           fetchPriority="high"
         />
         <PopoverDemo
-          data={demoData()}
+          data={data}
+          releases={installed < 0 ? null : {
+            current: notes[installed],
+            versions: notes.slice(installed).map(({ version, date }) => ({ version, date })),
+            changelog: localizedPath(locale, "/changelog"),
+          }}
           strings={demoStrings(locale)}
           languageTag={localeInfo(locale).tag}
         />

@@ -1,14 +1,25 @@
 import { AppWindow, Search } from "lucide-react";
-import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { InfoButton } from "@duoupdater/glass/forms";
 import { SearchField, SidebarList, SidebarToggle, type SidebarGroup } from "@duoupdater/glass/navigation";
 import { Window } from "@duoupdater/glass/window";
 import "@duoupdater/glass/navigation.css";
-import type { Translate } from "@/lib/demo";
+import type { DemoApp, Translate } from "@/lib/demo";
 import { matcher } from "../matcher";
+import { Automatic } from "./Automatic";
+import { Backups } from "./Backups";
+import { GitHub, Alcove } from "./Accounts";
+import { Folders, Notifications, Updates } from "./Applications";
+import { Diagnostics, Ignored } from "./Library";
+import { RemoteHosts } from "./RemoteHosts";
+import { Storage } from "./Storage";
+import { Xcode } from "./Xcode";
+import type { useXcodeDownload } from "./useXcodeDownload";
+import type { Transfer } from "../useDemoInstalls";
 import { General } from "./General";
-import { pages, sampleApps, settings, type Entry, type Page } from "./catalog";
+import { pages, libraryEntries, settings, type Entry, type Page } from "./catalog";
 import type windowLabels from "./windowLabels.json";
-import type { Preferences } from "./preferences";
+import type { Preferences, PreferenceChange } from "./preferences";
 
 function tile(page: Page) {
   const fill = ["general", "notifications", "folders", "github", "alcove", "xcode"].includes(page.id);
@@ -17,11 +28,7 @@ function tile(page: Page) {
   </span>;
 }
 
-function entryLabel(entry: Entry, count: number, t: Translate) {
-  return entry.version ? entry.label + " " + entry.version : t(entry.label, count);
-}
-
-function results(query: string, count: number, t: Translate, locale: string): SidebarGroup[] {
+function results(query: string, count: number, t: Translate, locale: string, entries: Entry[]): SidebarGroup[] {
   const needle = query.trim();
   const matches = matcher(needle, locale);
   const groups = ["App", "Accounts", "Library"].map(group => ({
@@ -36,7 +43,7 @@ function results(query: string, count: number, t: Translate, locale: string): Si
   if (!needle) return groups;
   function hits(entries: Entry[], apps = false) {
     return entries.flatMap(entry => {
-      const label = entryLabel(entry, count, t);
+      const label = apps ? [entry.label, entry.version].filter(Boolean).join(" ") : t(entry.label, count);
       const card = entry.card && t(entry.card);
       if (apps ? !matches(entry.label) : !matches(label) && (!card || !matches(card))) return [];
       const page = pages.find(page => page.id === entry.page)!;
@@ -46,30 +53,81 @@ function results(query: string, count: number, t: Translate, locale: string): Si
   }
   return [...groups,
     { id: "Settings", label: t("Settings"), items: hits(settings) },
-    { id: "Apps", label: t("Apps"), items: hits(sampleApps, true) },
+    { id: "Apps", label: t("Apps"), items: hits(entries, true) },
   ];
 }
 
 type Selection = { page: Page; hit?: Entry };
-export function Updater({ open, sidebar, compact, showSidebar, prefs, change, brewInstalled, t, locale, labels }: {
+export type PageProps = {
+  prefs: Preferences;
+  change: (patch: PreferenceChange) => void;
+  apps: DemoApp[];
+  t: Translate;
+  locale: string;
+};
+
+export type SessionProps = {
+  download: ReturnType<typeof useXcodeDownload>;
+  failures: Transfer[];
+  report: (event: Transfer) => void;
+  relaunch: () => void;
+};
+
+export function Updater({ download, failures, report, relaunch, open, target, apps, sidebar, compact, showSidebar, prefs, change, brewInstalled, t, locale, labels, lastCheck }: {
   labels: typeof windowLabels.en;
+  target?: { page: Page["id"] };
   open: boolean;
   sidebar: boolean;
   compact: boolean;
   showSidebar: (show: boolean) => void;
-  prefs: Preferences;
-  change: (patch: Partial<Preferences>) => void;
   brewInstalled: boolean;
-  t: Translate;
-  locale: string;
-}) {
+  lastCheck: number | null;
+} & PageProps & SessionProps) {
   const [{ page, hit }, select] = useState<Selection>({ page: pages[0] });
   const [reveal, setReveal] = useState<{ id: string }>();
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!reveal) return;
+    const row = root.current?.querySelector<HTMLElement>(`[data-setting="${CSS.escape(reveal.id)}"]`);
+    if (!row) return;
+    const body = row.closest<HTMLElement>(".dg-body")!;
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const show = window.setTimeout(() => {
+      const offset = row.getBoundingClientRect().top - body.getBoundingClientRect().top;
+      const toolbar = body.previousElementSibling!.clientHeight;
+      body.scrollBy({ top: offset + (row.offsetHeight - body.clientHeight - toolbar) / 2, behavior: reduced ? "instant" : "smooth" });
+      row.dataset.revealed = "";
+    }, reduced ? 0 : 300);
+    const hide = window.setTimeout(() => delete row.dataset.revealed, 2300);
+    return () => {
+      clearTimeout(show);
+      clearTimeout(hide);
+      if (row.hasAttribute("data-revealed")) {
+        body.scrollTo({ top: body.scrollTop, behavior: "instant" });
+      }
+      delete row.dataset.revealed;
+    };
+  }, [reveal]);
+
+  const props = { prefs, change, apps, t, locale };
   const [query, search] = useState("");
+  const entries = useMemo(() => libraryEntries(prefs).sort((a, b) => a.label.localeCompare(b.label, locale)),
+    [prefs.ignored, prefs.skipped, locale]);
+  function navigate(id: Page["id"]) {
+    search("");
+    select({ page: pages.find(page => page.id === id)! });
+    setReveal(undefined);
+    focusToggle();
+  }
+  useLayoutEffect(() => {
+    if (!target) return;
+    navigate(target.page);
+    if (compact) showSidebar(false);
+  }, [target]);
   const count = prefs.concurrency;
   const tint = { "--pd-page-color": page.color } as CSSProperties;
-  const groups = useMemo(() => results(query, count, t, locale), [query, count, t, locale]);
-  const selected = query.trim() && hit ? "hit-" + hit.id : page.id;
+  const groups = useMemo(() => results(query, count, t, locale, entries), [query, count, t, locale, entries]);
+  const selected = query.trim() && hit && groups.some(g => g.items.some(i => i.id === "hit-" + hit.id)) ? "hit-" + hit.id : page.id;
   const side = useRef<HTMLDivElement>(null);
   const focusSearch = useRef(false);
   function focusToggle() {
@@ -102,7 +160,7 @@ export function Updater({ open, sidebar, compact, showSidebar, prefs, change, br
         <SidebarList label={t("Settings")} groups={groups} selected={selected}
           empty={<><Search size={28} /><strong>{t("noResults", undefined, query.trim())}</strong>{t("noResultsHint")}</>}
           onSelect={(id, action) => {
-            const result = id.startsWith("hit-") ? [...settings, ...sampleApps].find(entry => entry.id === id.slice(4)) : undefined;
+            const result = id.startsWith("hit-") ? [...settings, ...entries].find(entry => entry.id === id.slice(4)) : undefined;
             select({ page: pages.find(page => page.id === (result?.page ?? id))!, hit: result });
             setReveal(result && { id: result.id });
             if (compact && action === "activate") {
@@ -119,17 +177,27 @@ export function Updater({ open, sidebar, compact, showSidebar, prefs, change, br
     <Window.Main style={tint} inert={compact && sidebar}>
       <Window.Toolbar><span>{t(page.label)}</span></Window.Toolbar>
       <Window.Content key={page.id}>
-        <div className="settings-page">
+        <div className="settings-page" tabIndex={-1} ref={root}>
           <div className="page-intro">
-            <h2>{t(page.label)}</h2>
+            <h2>{t(page.label)}
+              {page.id === "remoteHosts" && <><span className="pd-channel-tag">{t("Beta")}</span>
+                <InfoButton label={t("More information")} text={t("remote.help")} /></>}
+            </h2>
             <p>{t(page.subtitle)}</p>
           </div>
-          {page.id === "general"
-            ? <General prefs={prefs} change={change} brewInstalled={brewInstalled} reveal={reveal} t={t} labels={labels} />
-            : <>
-              {hit && <div className="result-preview">{hit.card && <small>{t(hit.card)}</small>}{entryLabel(hit, count, t)}</div>}
-              <p className="preview-note">{labels.preview}</p>
-            </>}
+          {page.id === "general" && <General prefs={prefs} change={change} brewInstalled={brewInstalled} t={t} labels={labels} />}
+          {page.id === "automaticUpdates" && <Automatic {...props} />}
+          {page.id === "notifications" && <Notifications {...props} />}
+          {page.id === "backups" && <Backups {...props} />}
+          {page.id === "storage" && <Storage {...props} manage={() => navigate("backups")} />}
+          {page.id === "folders" && <Folders {...props} />}
+          {page.id === "updates" && <Updates {...props} />}
+          {page.id === "github" && <GitHub {...props} />}
+          {page.id === "alcove" && <Alcove {...props} />}
+          {page.id === "xcode" && <Xcode {...props} task={download} />}
+          {page.id === "remoteHosts" && <RemoteHosts {...props} />}
+          {page.id === "ignored" && <Ignored {...props} />}
+          {page.id === "diagnostics" && <Diagnostics {...props} failures={failures} report={report} lastCheck={lastCheck} relaunch={relaunch} />}
         </div>
       </Window.Content>
     </Window.Main>

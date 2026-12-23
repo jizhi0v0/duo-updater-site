@@ -1,9 +1,9 @@
 {
   "en": {
-    "close": "Close Settings",
-    "minimize": "Minimize Settings",
-    "zoom": "Zoom for Settings",
-    "restore": "Restore size for Settings",
+    "close": "Close {title}",
+    "minimize": "Minimize {title}",
+    "zoom": "Zoom for {title}",
+    "restore": "Restore size for {title}",
     "layout": "Window layout",
     "move": "Move & Resize",
     "arrange": "Fill & Arrange",
@@ -16,13 +16,12 @@
     "show": "Show sidebar",
     "hide": "Hide sidebar",
     "increase": "Increase",
-    "decrease": "Decrease",
-    "preview": "Page preview. You can try the controls in General."
+    "decrease": "Decrease"
   },
   "de": {
-    "close": "Einstellungen schließen",
-    "minimize": "Einstellungen minimieren",
-    "zoom": "Einstellungen zoomen",
+    "close": "{title} schließen",
+    "minimize": "{title} minimieren",
+    "zoom": "{title} zoomen",
     "restore": "Vorherige Größe wiederherstellen",
     "layout": "Fensteranordnung",
     "move": "Bewegen & Größe ändern",
@@ -36,13 +35,12 @@
     "show": "Seitenleiste einblenden",
     "hide": "Seitenleiste ausblenden",
     "increase": "Erhöhen",
-    "decrease": "Verringern",
-    "preview": "Seitenvorschau. Unter „Allgemein“ können Sie die Einstellungen ausprobieren."
+    "decrease": "Verringern"
   },
   "es": {
-    "close": "Cerrar Ajustes",
-    "minimize": "Minimizar Ajustes",
-    "zoom": "Ajustar tamaño de Ajustes",
+    "close": "Cerrar {title}",
+    "minimize": "Minimizar {title}",
+    "zoom": "Ajustar tamaño de {title}",
     "restore": "Restaurar tamaño",
     "layout": "Disposición de ventanas",
     "move": "Mover y redimensionar",
@@ -56,13 +54,12 @@
     "show": "Mostrar barra lateral",
     "hide": "Ocultar barra lateral",
     "increase": "Aumentar",
-    "decrease": "Disminuir",
-    "preview": "Vista previa de la página. Prueba los controles en General."
+    "decrease": "Disminuir"
   },
   "fr": {
-    "close": "Fermer Réglages",
-    "minimize": "Réduire Réglages",
-    "zoom": "Agrandir Réglages",
+    "close": "Fermer {title}",
+    "minimize": "Réduire {title}",
+    "zoom": "Agrandir {title}",
     "restore": "Rétablir la taille",
     "layout": "Disposition des fenêtres",
     "move": "Déplacer et redimensionner",
@@ -76,13 +73,12 @@
     "show": "Afficher la barre latérale",
     "hide": "Masquer la barre latérale",
     "increase": "Augmenter",
-    "decrease": "Diminuer",
-    "preview": "Aperçu de la page. Essayez les commandes dans Général."
+    "decrease": "Diminuer"
   },
   "it": {
-    "close": "Chiudi Impostazioni",
-    "minimize": "Contrai Impostazioni",
-    "zoom": "Ingrandisci Impostazioni",
+    "close": "Chiudi {title}",
+    "minimize": "Contrai {title}",
+    "zoom": "Ingrandisci {title}",
     "restore": "Ripristina le dimensioni",
     "layout": "Disposizione finestre",
     "move": "Sposta e ridimensiona",
@@ -96,13 +92,12 @@
     "show": "Mostra barra laterale",
     "hide": "Nascondi barra laterale",
     "increase": "Aumenta",
-    "decrease": "Diminuisci",
-    "preview": "Anteprima della pagina. Puoi provare i controlli in Generali."
+    "decrease": "Diminuisci"
   },
   "pt-br": {
-    "close": "Fechar Ajustes",
-    "minimize": "Minimizar Ajustes",
-    "zoom": "Ampliar Ajustes",
+    "close": "Fechar {title}",
+    "minimize": "Minimizar {title}",
+    "zoom": "Ampliar {title}",
     "restore": "Restaurar tamanho",
     "layout": "Organização das janelas",
     "move": "Mover e redimensionar",
@@ -116,13 +111,12 @@
     "show": "Mostrar barra lateral",
     "hide": "Ocultar barra lateral",
     "increase": "Aumentar",
-    "decrease": "Diminuir",
-    "preview": "Prévia da página. Experimente os controles em Geral."
+    "decrease": "Diminuir"
   },
   "ru": {
-    "close": "Закрыть настройки",
-    "minimize": "Свернуть настройки",
-    "zoom": "Развернуть настройки",
+    "close": "Закрыть {title}",
+    "minimize": "Свернуть {title}",
+    "zoom": "Развернуть {title}",
     "restore": "Вернуть размер",
     "layout": "Расположение окон",
     "move": "Переместить и изменить размер",
@@ -136,13 +130,12 @@
     "show": "Показать боковое меню",
     "hide": "Скрыть боковое меню",
     "increase": "Увеличить",
-    "decrease": "Уменьшить",
-    "preview": "Предпросмотр страницы. Попробуйте изменить настройки в разделе «Основные»."
+    "decrease": "Уменьшить"
   },
   "tr": {
-    "close": "Ayarları kapat",
-    "minimize": "Ayarları simge durumuna küçült",
-    "zoom": "Ayarları büyüt",
+    "close": "{title} kapat",
+    "minimize": "{title} simge durumuna küçült",
+    "zoom": "{title} büyüt",
     "restore": "Boyutu geri yükle",
     "layout": "Pencere düzeni",
     "move": "Taşı ve boyutlandır",
@@ -156,13 +149,12 @@
     "show": "Kenar çubuğunu göster",
     "hide": "Kenar çubuğunu gizle",
     "increase": "Artır",
-    "decrease": "Azalt",
-    "preview": "Sayfa önizlemesi. Genel bölümündeki ayarları deneyebilirsiniz."
+    "decrease": "Azalt"
   },
   "ja": {
-    "close": "設定を閉じる",
-    "minimize": "設定をしまう",
-    "zoom": "設定を拡大",
+    "close": "{title}を閉じる",
+    "minimize": "{title}をしまう",
+    "zoom": "{title}を拡大",
     "restore": "元のサイズに戻す",
     "layout": "ウインドウの配置",
     "move": "移動とサイズ変更",
@@ -176,13 +168,12 @@
     "show": "サイドバーを表示",
     "hide": "サイドバーを非表示",
     "increase": "増やす",
-    "decrease": "減らす",
-    "preview": "ページのプレビューです。「一般」で設定をお試しいただけます。"
+    "decrease": "減らす"
   },
   "zh-hans": {
-    "close": "关闭设置",
-    "minimize": "最小化设置",
-    "zoom": "缩放设置窗口",
+    "close": "关闭{title}",
+    "minimize": "最小化{title}",
+    "zoom": "缩放{title}窗口",
     "restore": "恢复窗口大小",
     "layout": "窗口布局",
     "move": "移动与调整大小",
@@ -196,13 +187,12 @@
     "show": "显示侧边栏",
     "hide": "隐藏侧边栏",
     "increase": "增加",
-    "decrease": "减少",
-    "preview": "此页为预览。可在“通用”中试用各项设置。"
+    "decrease": "减少"
   },
   "zh-hant": {
-    "close": "關閉設定",
-    "minimize": "將設定縮到最小",
-    "zoom": "縮放設定視窗",
+    "close": "關閉{title}",
+    "minimize": "將{title}縮到最小",
+    "zoom": "縮放{title}視窗",
     "restore": "回復視窗大小",
     "layout": "視窗佈局",
     "move": "移動和調整大小",
@@ -216,7 +206,6 @@
     "show": "顯示側邊欄",
     "hide": "隱藏側邊欄",
     "increase": "增加",
-    "decrease": "減少",
-    "preview": "此頁為預覽。你可以在「一般」中試用各項設定。"
+    "decrease": "減少"
   }
 }

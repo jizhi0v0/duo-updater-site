@@ -3,15 +3,38 @@ import { join } from "node:path";
 
 import { cacheLife } from "next/cache";
 
+import releaseDates from "@/content/release-dates.json";
 import { renderMarkdown } from "./markdown";
 import { typeset } from "./typeset";
 
-export type ReleaseEntry = {
+const dates: Record<string, string> = releaseDates;
+
+export type ReleaseSummary = {
   version: string;
+  date?: string;
+};
+
+export type ReleaseEntry = ReleaseSummary & {
   html: string;
+  copyText: string;
   /** Set when the entry is the English original standing in for a translation. */
   lang?: "en";
 };
+
+export type ReleaseHistory = {
+  current: ReleaseEntry;
+  versions: ReleaseSummary[];
+  changelog: string;
+};
+
+// SelfChangelogParser keeps categorized Markdown intact. Older notes copy
+// as one item per paragraph, even if it was wrapped over several lines.
+function copyText(markdown: string) {
+  if (markdown.startsWith("### ")) return markdown;
+  return markdown.split("\n\n")
+    .map(block => block.split("\n").map(line => line.trim()).join(" ").trim())
+    .filter(Boolean).map(item => "- " + item).join("\n");
+}
 
 // CHANGELOG.md opens with a note to whoever edits it, then one `## <version>`
 // section per release, newest first. Only the sections are of interest here —
@@ -52,9 +75,13 @@ export async function readReleases(locale: string): Promise<ReleaseEntry[]> {
   return Promise.all(
     [...english].map(async ([version, markdown]) => {
       const localized = translated?.get(version);
-      return localized
-        ? { version, html: typeset(locale, await renderMarkdown(localized)) }
-        : { version, html: await renderMarkdown(markdown), ...(translated ? { lang: "en" as const } : {}) };
+      const source = localized || markdown;
+      const html = await renderMarkdown(source);
+      return {
+        version, date: dates[version], copyText: copyText(source),
+        html: localized ? typeset(locale, html) : html,
+        ...(!localized && translated ? { lang: "en" as const } : {}),
+      };
     }),
   );
 }

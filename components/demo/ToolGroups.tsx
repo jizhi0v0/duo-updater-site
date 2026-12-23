@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { siNpm, siPnpm, siUv } from "simple-icons";
 
 import type { ToolGroup, Translate } from "@/lib/demo";
@@ -10,36 +10,56 @@ import { useDemoTimers } from "./useDemoTimers";
 type Actions = "pending" | "running" | "done";
 const marks = new Map([siNpm, siPnpm, siUv].map((icon) => [icon.title, icon]));
 
-export function useToolGroups(groups: ToolGroup[]) {
+// The snapshot contains aggregate counts only. Give each example a stable
+// identity so the CLI pane can update a single item in a menu group.
+export type ExampleTool = { id: string; group: string; name: string };
+type Target = ToolGroup | ExampleTool;
+
+export function useToolGroups(groups: ToolGroup[], homebrew: number, show: (id: string) => void) {
   const [states, setStates] = useState<Record<string, Actions>>({});
   const [open, setOpen] = useState(false);
   const [rows, setRows] = useState(groups);
   const [query, setQuery] = useState("");
   const trigger = useRef<HTMLButtonElement>(null);
   const timers = useDemoTimers();
+  const brew = useMemo(() => ({ name: "Homebrew", updates: homebrew }), [homebrew]);
+  const catalog = useMemo(() => [brew, ...groups].flatMap(({ name, updates }) =>
+    Array.from({ length: updates }, (_, i) => ({
+      id: name + "-" + i, group: name, name: "demo-" + name.toLowerCase() + "-" + String(i + 1).padStart(2, "0"),
+    }))), [brew, groups]);
 
-  const stateOf = ({ name }: ToolGroup) => states[name] ?? "pending";
-  const pending = groups.filter((group) => stateOf(group) !== "done");
-  const running = pending.some((group) => stateOf(group) === "running");
+  function targets(target?: Target) {
+    if (!target) return catalog.filter(item => item.group !== brew.name);
+    if ("id" in target) return [target];
+    return catalog.filter(item => item.group === target.name);
+  }
+  function stateOf(target?: Target): Actions {
+    const items = targets(target);
+    if (items.some(item => states[item.id] === "running")) return "running";
+    return items.every(item => states[item.id] === "done") ? "done" : "pending";
+  }
+  function countOf(target?: Target) {
+    return targets(target).filter(item => states[item.id] !== "done").length;
+  }
+  const pending = groups.filter(group => stateOf(group) !== "done");
 
-  function update(group?: ToolGroup) {
-    for (const item of group ? [group] : pending) {
-      const { name } = item;
-      if (stateOf(item) !== "pending") continue;
-      setStates((prev) => ({ ...prev, [name]: "running" }));
-      timers.start(name, 2400, () => {
-        setStates((prev) => ({ ...prev, [name]: "done" }));
-      });
+  function update(target?: Target) {
+    const jobs = targets(target).filter(item => !states[item.id]);
+    if (!jobs.length) return;
+    setStates(prev => ({ ...prev, ...Object.fromEntries(jobs.map(({ id }) => [id, "running" as const])) }));
+    for (const { id } of jobs) {
+      timers.start(id, 2400, () => setStates(prev => ({ ...prev, [id]: "done" })));
     }
   }
 
-  function cancel(group?: ToolGroup) {
-    for (const item of group ? [group] : pending) {
-      if (stateOf(item) !== "running") continue;
-      const { name } = item;
-      timers.cancel(name);
-      setStates((prev) => ({ ...prev, [name]: "pending" }));
-    }
+  function cancel(target?: Target) {
+    const ids = targets(target).filter(item => states[item.id] === "running").map(item => item.id);
+    ids.forEach(timers.cancel);
+    setStates(prev => {
+      const next = { ...prev };
+      for (const id of ids) delete next[id];
+      return next;
+    });
   }
 
   function close(restoreFocus = false) {
@@ -62,13 +82,12 @@ export function useToolGroups(groups: ToolGroup[]) {
 
   return {
     query, setQuery, stateOf, update, cancel, trigger, open, rows, toggle,
-    count: pending.reduce((count, group) => count + group.updates, 0),
-    state: running ? "running" : pending.length ? "pending" : "done",
+    catalog, brew, countOf, show, count: countOf(), state: stateOf(),
     close,
   } as const;
 }
 
-type Groups = ReturnType<typeof useToolGroups>;
+export type Groups = ReturnType<typeof useToolGroups>;
 
 function GroupAction({ state, update, cancel, t }: {
   state: Actions;
@@ -137,7 +156,7 @@ export function ToolGroups({ tools, t, matches }: {
       ) : (
         <ul>
           {visible.map((group) => {
-            const { name, updates } = group;
+            const { name } = group;
             const icon = marks.get(name);
             const state = stateOf(group);
             return (
@@ -152,9 +171,10 @@ export function ToolGroups({ tools, t, matches }: {
                   <span className="pd-tool-icon"><PopoverGlyph name="terminal" size={18} /></span>
                 )}
                 <div className="pd-tool-text">
-                  <span>{t(name)}</span>
+                  <button className="pd-tool-link" type="button" title={t("Show in Window")}
+                    onClick={() => tools.show(name)}>{t(name)}</button>
                   <span className="pd-tool-status">
-                    {state === "done" ? t("Up to date") : state === "running" ? t("Installing") : t("%lld updates", updates)}
+                    {state === "done" ? t("Up to date") : state === "running" ? t("Installing") : t("%lld updates", tools.countOf(group))}
                   </span>
                 </div>
                 <GroupAction state={state} update={() => update(group)} cancel={() => cancel(group)} t={t} />
@@ -167,7 +187,7 @@ export function ToolGroups({ tools, t, matches }: {
   );
 }
 
-export function ToolRow({ icon, title, state, pending, running, t, onUpdate, tools }: {
+export function ToolRow({ icon, title, state, pending, running, t, onUpdate, onCancel, onShow, tools }: {
   icon: React.ReactNode;
   title: string;
   state: Actions;
@@ -175,6 +195,8 @@ export function ToolRow({ icon, title, state, pending, running, t, onUpdate, too
   running: string;
   t: Translate;
   onUpdate: () => void;
+  onCancel: () => void;
+  onShow: () => void;
   tools?: Groups;
 }) {
   const toggle = t(tools?.open ? "Hide groups" : "Show groups");
@@ -183,7 +205,7 @@ export function ToolRow({ icon, title, state, pending, running, t, onUpdate, too
       <span className="pd-tool-icon" aria-hidden="true">{icon}</span>
       <div className="pd-tool-text">
         <span className="pd-tool-title">
-          {title}
+          <button type="button" title={t("Show in Window")} className="pd-tool-link" onClick={onShow}>{title}</button>
           {tools && (tools.open || tools.count > 0) && (
             <button
               ref={tools.trigger}
@@ -200,7 +222,7 @@ export function ToolRow({ icon, title, state, pending, running, t, onUpdate, too
         </span>
         <span className="pd-tool-status">{state === "pending" ? pending : state === "running" ? running : t("Up to date")}</span>
       </div>
-      <GroupAction state={state} t={t} update={onUpdate} cancel={tools && (() => tools.cancel())} />
+      <GroupAction state={state} t={t} update={onUpdate} cancel={onCancel} />
     </div>
   );
 }

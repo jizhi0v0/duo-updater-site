@@ -8,11 +8,18 @@ import {
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import dynamic from "next/dynamic";
-import { fold, matcher } from "./matcher";
-import { defaults } from "./settings/preferences";
+import { matcher } from "./matcher";
+import { appActions, type ExampleOpener, type Destination } from "./appActions";
+import type { ReleaseHistory } from "@/lib/changelog";
+import type { UtilityID } from "./desktop-types";
+import { useDemoDesktop } from "./useDemoDesktop";
+import { useXcodeDownload } from "./settings/useXcodeDownload";
+import { ExampleSheet } from "./settings/ExampleAction";
+import type { Page } from "./settings/catalog";
 import type { AppString, AppStrings, DemoApp, DemoData } from "@/lib/demo";
 
 import { shapeCallout } from "@duoupdater/glass/callout";
+import { Alert } from "@duoupdater/glass/overlays";
 import { GlassHighlights } from "@duoupdater/glass/react";
 import { WallpaperRefraction, type RefractionBounds } from "@duoupdater/glass/refraction";
 import { ActionButton } from "./ActionButton";
@@ -21,9 +28,9 @@ import { CheckFailures } from "./CheckFailures";
 import { ToolGroups, ToolRow, useToolGroups } from "./ToolGroups";
 import { PopoverGlyph, Spinner } from "./PopoverGlyph";
 import { RUNTIMES, RuntimeGlyph } from "./RuntimeMark";
-import { SortMenu, type ListOrder } from "./SortMenu";
-import { useDemoInstalls } from "./useDemoInstalls";
-import { useDemoTimers } from "./useDemoTimers";
+import { SortMenu } from "./SortMenu";
+import { useAppList } from "./useAppList";
+import { ignored, skipped, type Transfer } from "./useDemoInstalls";
 
 import "@duoupdater/glass/material.css";
 import "./demo.css";
@@ -33,9 +40,9 @@ import "./demo.css";
 
 const SettingsWindow = dynamic(() => import("./settings/SettingsWindow"), { ssr: false });
 
-type ToolState = "pending" | "running" | "done";
-
-const REFRESH_MS = 1400;
+const Workbench = dynamic(() => import("./workbench/Workbench"), { ssr: false });
+const UtilityWindow = dynamic(() => import("./windows/UtilityWindow"), { ssr: false });
+const utilities: UtilityID[] = ["changes", "releases", "network", "report"];
 
 const interval = { second: 1, minute: 60, hour: 3600, day: 86400 };
 function timeUnit(seconds: number) {
@@ -105,37 +112,6 @@ function MenuBadge({ count }: { count: number }) {
   );
 }
 
-// UpdateSourceGroup order and AppSortMenu display names. Search is ungrouped.
-const SOURCES = new Map([
-  ["Sparkle", "Sparkle"],
-  ["GitHub", "GitHub Releases"],
-  ["Electron", "App Update Feed"],
-  ["MyGo", "App Update Feed"],
-  ["Vendor", "Developer’s Site"],
-  ["Homebrew", "Homebrew"],
-  ["App Store", "App Store"],
-  ["Setapp", "Setapp"],
-  ["TestFlight", "TestFlight"],
-  ["Toolbox", "JetBrains Toolbox"],
-  ["Xcode Releases", "Xcode Releases"],
-]);
-
-// SearchMatch keeps the existing order within each tier. Only dotted queries
-// search bundle identifiers, and a name match always wins over an ID match.
-function searchApps(apps: DemoApp[], query: string, locale: string) {
-  const prefix: DemoApp[] = [];
-  const substring: DemoApp[] = [];
-  const identifiers: DemoApp[] = [];
-  const matches = matcher(query, locale);
-  const searchIDs = fold(query).includes(".");
-  for (const app of apps) {
-    if (matches(app.name, "startsWith")) prefix.push(app);
-    else if (matches(app.name)) substring.push(app);
-    else if (searchIDs && matches(app.bundleID)) identifiers.push(app);
-  }
-  return { apps: [...prefix, ...substring, ...identifiers], byID: new Set(identifiers) };
-}
-
 // Let CSS select the wallpaper for the current appearance. A hidden demo
 // must not fetch its desktop background on phones.
 function useDesktopBoot() {
@@ -192,10 +168,12 @@ export default function PopoverDemo({
   data,
   strings,
   languageTag,
+  releases,
 }: {
   data: DemoData;
   strings: AppStrings;
   languageTag: string;
+  releases: ReleaseHistory | null;
 }) {
   const plural = useMemo(() => new Intl.PluralRules(languageTag), [languageTag]);
   const t = useCallback(
@@ -210,110 +188,50 @@ export default function PopoverDemo({
     [strings, plural],
   );
 
-  const { stateOf, install, cancel, busy, inBatch, canCancelBatch } = useDemoInstalls();
+  const [quit, setQuit] = useState<"running" | "confirm" | "waiting" | "exited">("running");
+  const [seenNotes, markSeen] = useState(false);
+  const [question, ask] = useState({ title: "", automatic: false, relaunch: false });
+  const [report, selectReport] = useState<{ event: Transfer; revision: number }>();
+  const list = useAppList(data.apps, languageTag, quit !== "running", event => {
+    const closed = desktop.windows.get("report") === "closed";
+    selectReport(previous => !closed && previous?.event === event ? previous
+      : { event, revision: (previous?.revision ?? 0) + 1 });
+    desktop.reveal("report");
+  });
+  const download = useXcodeDownload(list.change);
+  const { stateOf, install, cancel, inBatch, canCancelBatch, prefs, change, lastCheck, order, setOrder,
+    round, failedIDs, waiting, outstanding, failed, canCheck, check, retry, tracked } = list;
   const { ref: desktopRef, phase } = useDesktopBoot();
   // If the client bundle fails, the server-rendered demo is a static preview.
   const preview = phase === "pending";
   const [expanded, setExpanded] = useState(true);
-  const [settings, setSettings] = useState<"open" | "closed" | "minimized">();
-  const [active, setActive] = useState(false);
-  const [prefs, setPrefs] = useState(defaults);
-  const [lastCheck, setLastCheck] = useState<number | null>(null);
-  const toggleRef = useRef<HTMLButtonElement>(null);
+  const [target, setTarget] = useState<Destination>();
+  const [settingsPage, setPage] = useState<{ page: Page["id"] }>();
+  const [handoff, setHandoff] = useState<{ app: DemoApp; title: string; open: boolean }>();
+  const restart = useRef<HTMLButtonElement>(null);
+  const reopening = useRef(false);
   const [query, setQuery] = useState("");
   const [showAll, setShowAll] = useState(false);
-  const [order, setOrder] = useState<ListOrder>({ sort: "name", group: "source" });
   const [menuBounds, setMenuBounds] = useState<RefractionBounds | null>(null);
-  const [round, setRound] = useState<"all" | "failed" | null>(null);
   const refreshing = round === "all";
-  const [failedIDs, setFailedIDs] = useState(() => new Set(data.apps.filter((app) => app.checkError).map((app) => app.bundleID)));
-  const [retrying, setRetrying] = useState<DemoApp[]>([]);
-  const brewUpdates = data.homebrewUpdates ?? 0;
-  const [brew, setBrew] = useState<ToolState>(brewUpdates > 0 ? "pending" : "done");
-  const tools = useToolGroups(data.toolGroups);
+  const tools = useToolGroups(data.toolGroups, data.homebrewUpdates ?? 0, id => openWindow({ tab: "CLI", id }));
+  const brewUpdates = tools.countOf(tools.brew);
+  const brew = tools.stateOf(tools.brew);
   const [detail, setDetail] = useState<{ app: DemoApp; target: HTMLElement } | null>(null);
 
   const panelRef = useRef<HTMLDivElement>(null);
   const detailId = useId();
   const bubbleRef = useRef<HTMLDivElement>(null);
   const outlineRef = useRef<SVGPathElement>(null);
-  const timers = useDemoTimers();
-
-  useEffect(() => {
-    const time = Date.now();
-    setLastCheck((previous) => previous ?? time);
-  }, []);
-
-  const hasUpdate = (app: DemoApp) => app.hasUpdate && !failedIDs.has(app.bundleID);
-  const waiting = data.apps.filter((app) => hasUpdate(app) && stateOf(app).kind === "pending");
-  const outstanding = data.apps.filter((app) => {
-    const { kind } = stateOf(app);
-    return hasUpdate(app) && kind !== "updated" && kind !== "current";
-  });
-
-  const runBrew = () => {
-    setBrew("running");
-    timers.start("brew", 2400, () => setBrew("done"));
-  };
-
-  // Both whole-list checks occupy the header. Only a full rescan hides
-  // the failure banner and advances the last-check time.
-  const canCheck = !round && !busy && !retrying.length;
-  const check = (scope: "all" | "failed") => {
-    if (!canCheck) return;
-    if (scope === "all") setDetail(null);
-    setRound(scope);
-    timers.start("check", REFRESH_MS, (end) => {
-      if (scope === "all") setLastCheck(end);
-      setFailedIDs(new Set());
-      setRound(null);
-    });
-  };
-
-  const ordered = useMemo(() => [...data.apps].sort((a, b) => {
-    // RowOrder uses the vendor date when known and name order for ties and undated rows.
-    if (order.sort === "recent" && a.releaseDate !== b.releaseDate) {
-      return (b.releaseDate ?? "").localeCompare(a.releaseDate ?? "");
-    }
-    return a.name.localeCompare(b.name, languageTag, { sensitivity: "base" });
-  }), [data.apps, languageTag, order.sort]);
-  const failed = ordered.filter((app) => failedIDs.has(app.bundleID));
-  // An individual retry claims only its row, like AppListModel.retry(_:).
-  const retry = (app: DemoApp) => {
-    if (round || retrying.includes(app)) return;
-    setRetrying((rows) => [...rows, app]);
-    timers.start(`retry:${app.bundleID}`, REFRESH_MS, () => {
-      setFailedIDs((prev) => {
-        const next = new Set(prev);
-        next.delete(app.bundleID);
-        return next;
-      });
-      setRetrying((rows) => rows.filter((row) => row !== app));
-    });
-  };
-  const needsRow = (app: DemoApp) => hasUpdate(app) && stateOf(app).kind !== "current";
-  const pending = ordered.filter(needsRow);
-  const searching = query.trim().length > 0;
-  const all = searching || showAll ? [...pending, ...ordered.filter((app) => !needsRow(app))] : pending;
-  const { apps: visible, byID } = searching
-    ? searchApps(all, query.trim(), languageTag)
-    : { apps: all, byID: null };
-
-  const grouped = !searching && order.group === "source";
-  const headings = grouped ? ["", ...new Set(SOURCES.values()), "Other"] : [""];
-  const groups = new Map(headings.map((heading) => [heading, [] as DemoApp[]]));
-  for (const app of visible) {
-    const heading = grouped && !failedIDs.has(app.bundleID) ? (SOURCES.get(app.source) ?? "Other") : "";
-    groups.get(heading)?.push(app);
-  }
+  const { visible, byID, groups, searching } = list.sections(query, showAll);
 
   const statusBase = refreshing
-    ? t("Checking %lld apps…", data.apps.length)
+    ? t("Checking %lld apps…", tracked.length)
     : outstanding.length > 0
       ? t("%lld updates available", outstanding.length)
       : failed.length
-        ? t("%lld of %lld apps not checked", failed.length).replace("{n}", String(data.apps.length))
-        : t("%lld apps · up to date", data.apps.length);
+        ? t("%lld of %lld apps not checked", failed.length).replace("{n}", String(tracked.length))
+        : t("%lld apps · up to date", tracked.length);
   // Tool groups run from their own buttons, independently of the app batch.
   const canUpdateAll = waiting.length > 1 && !round;
 
@@ -394,7 +312,7 @@ export default function PopoverDemo({
   }, [detail, detailIndex, visible.length, failedIDs]);
 
   const badge =
-    outstanding.length + (brew !== "done" ? brewUpdates : 0) + tools.count;
+    outstanding.length + (prefs.notifyHomebrew && brew !== "done" ? brewUpdates : 0) + (prefs.notifyCLITools ? tools.count : 0);
   const searchValue = tools.open ? tools.query : query;
   const setSearch = tools.open ? tools.setQuery : setQuery;
   const placeholder = t(tools.open ? "Search tools" : "Search apps");
@@ -402,6 +320,91 @@ export default function PopoverDemo({
     setDetail(null);
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) tools.close();
     setExpanded(false);
+  };
+  const desktop = useDemoDesktop(desktopRef, collapse);
+  const { windows, toggleRef, windowProps, reveal } = desktop;
+  const exited = quit === "exited";
+  const installing = list.busy || tools.state === "running" || brew === "running" || !!download.active;
+  function exit(relaunch: boolean) {
+    list.stopChecks();
+    collapse();
+    desktop.reset(relaunch ? "settings" : undefined);
+    setTarget(undefined);
+    setPage(relaunch ? { page: "general" } : undefined);
+    setHandoff(undefined);
+    selectReport(undefined);
+    setQuery("");
+    tools.setQuery("");
+    tools.close();
+    setShowAll(false);
+    setQuit(relaunch ? "running" : "exited");
+  }
+  function requestQuit(relaunch = false) {
+    if (!installing) return exit(relaunch);
+    const names = [
+      ...list.apps.filter(app => list.installing.includes(app.bundleID)).map(app => app.name),
+      ...new Set(tools.catalog.filter(tool => tools.stateOf(tool) === "running").map(tool => tool.group)),
+      ...(download.active ? ["Xcode " + download.active.version] : []),
+    ];
+    const title = !names.length || names.length > 5 ? t("Updates are installing.")
+      : t(names.length === 1 ? "%@ is installing." : "%@ are installing.", undefined, new Intl.ListFormat(languageTag).format(names));
+    ask({ title, automatic: list.automatic, relaunch });
+    setQuit("confirm");
+  }
+  function waitForUpdates(stopAutomatic: boolean) {
+    list.stopChecks();
+    if (stopAutomatic) list.stopAutomatic();
+    setQuit("waiting");
+  }
+  useLayoutEffect(() => {
+    if (exited) restart.current?.focus({ preventScroll: true });
+    if (quit === "running" && reopening.current) {
+      reopening.current = false;
+      toggleRef.current?.focus({ preventScroll: true });
+    }
+  }, [quit, exited, toggleRef]);
+
+  function shortcut(event: React.KeyboardEvent) {
+    if (exited || event.defaultPrevented || event.nativeEvent.isComposing || event.altKey) return;
+    const command = event.metaKey || event.ctrlKey;
+    const cycle = !command && event.key === "F6";
+    const settings = command && !event.shiftKey && event.key === ",";
+    const find = command && !event.shiftKey && event.key.toLowerCase() === "f";
+    if (!cycle && !settings && !find) return;
+    const target = event.target;
+    if (!(target instanceof HTMLElement)) return;
+    if (quit !== "running" || target.closest("dialog, .dg-form-popup, [role=menu]") ||
+      event.currentTarget.querySelector('dialog[open], .dg-surface[data-drag], [aria-haspopup][aria-expanded="true"]')) {
+      // Some menus keep focus on the trigger. Even the browser's default
+      // F6 action would blur it and dismiss the menu in Firefox.
+      event.preventDefault();
+      return;
+    }
+    if (cycle && desktop.front) {
+      event.preventDefault();
+      if (!event.repeat) desktop.cycle(event.shiftKey);
+    } else if (settings) {
+      event.preventDefault();
+      if (!event.repeat) openSettings();
+    } else if (find) {
+      const scope = expanded ? panelRef.current : target.closest(".pd-workspace");
+      const input = scope?.querySelector<HTMLInputElement>('input[type="search"]');
+      if (!input) return;
+      event.preventDefault();
+      if (input.closest("[inert]")) scope?.querySelector<HTMLButtonElement>(".dg-sidebar-toggle")?.click();
+      else { input.focus({ preventScroll: true }); input.select(); }
+    }
+  }
+  function openWindow(destination?: Destination) {
+    setTarget(destination);
+    reveal("main");
+  }
+  function openSettings(page?: Page["id"]) {
+    setPage(page && { page });
+    reveal("settings");
+  }
+  const openExample: ExampleOpener = (app, action) => {
+    setHandoff({ app, title: t(action), open: true });
   };
   // Keep the current page in place until it is hidden. Reopening during
   // the fade cancels dismissal and keeps the tools page on screen.
@@ -414,6 +417,7 @@ export default function PopoverDemo({
   return (
     <div
       className="pd-desktop"
+      data-dg-desktop=""
       ref={desktopRef}
       role={preview ? "img" : undefined}
       aria-label={preview ? `DuoUpdater · ${statusBase}` : undefined}
@@ -421,7 +425,7 @@ export default function PopoverDemo({
       onClick={(event) => {
         if (event.target === event.currentTarget) {
           collapse();
-          setActive(false);
+          desktop.deactivate();
         }
       }}
       onKeyDownCapture={(event) => {
@@ -433,6 +437,7 @@ export default function PopoverDemo({
         }
       }}
       onKeyDown={(event) => {
+        shortcut(event);
         if (event.key === "Tab" && detail) setDetail(null);
         if (event.defaultPrevented || event.key !== "Escape" || !expanded || event.nativeEvent.isComposing) return;
         event.preventDefault();
@@ -453,34 +458,52 @@ export default function PopoverDemo({
           <div className="pd-boot-track" />
         </div>
       </div>
-      {settings && (
-        <SettingsWindow
-          t={t}
-          locale={languageTag}
-          state={settings}
-          active={active}
-          prefs={prefs}
-          brewInstalled={data.homebrewUpdates !== null}
-          change={patch => setPrefs(previous => ({ ...previous, ...patch }))}
-          activate={() => {
-            if (expanded) collapse();
-            setActive(true);
-            setSettings("open");
-          }}
-          dismiss={setSettings}
-          toggleRef={toggleRef}
-        />
-      )}
+      {windows.has("settings") && <SettingsWindow frame={windowProps("settings")}
+        t={t} locale={languageTag} prefs={prefs} apps={list.apps} target={settingsPage}
+        download={download} report={list.report} failures={list.events.filter(event => event.status === "Failed")}
+        relaunch={() => requestQuit(true)}
+        lastCheck={lastCheck} brewInstalled={data.homebrewUpdates !== null} change={change} />}
+      {windows.has("main") && <Workbench frame={windowProps("main")}
+        t={t} locale={languageTag} list={list} data={data} tools={tools} target={target}
+        show={openWindow} openExample={openExample} openSettings={openSettings} />}
+      {utilities.map(id => windows.has(id) && <UtilityWindow key={id} kind={id} frame={windowProps(id)}
+        t={t} locale={languageTag} list={list} data={data} releases={releases} report={report} show={openWindow} />)}
+      {exited && <button type="button" ref={restart} className="pd-relaunch" onClick={() => {
+        reopening.current = true;
+        setQuit("running");
+        setExpanded(true);
+      }}>
+        <img src="/demo/updater.png" width={56} height={56} alt="" />
+        {t("Relaunch DuoUpdater")}
+      </button>}
+      <Alert open={quit === "confirm" || (quit === "waiting" && installing)} title={quit === "waiting" ? "DuoUpdater" : question.title}
+        onAfterClose={() => {
+          // General can take focus only once the modal has released it.
+          if (quit === "waiting") exit(question.relaunch);
+        }}
+        message={quit === "waiting" ? <><Spinner /> {t("DuoUpdater will quit when the current updates finish.")}</>
+          : question.automatic ? t("quit.stop") : t("demo.notice")} onCancel={() => setQuit("running")}>
+        {quit === "confirm" && <>
+          <button type="button" className="dg-button" data-primary="" onClick={() => waitForUpdates(false)}>{t("Quit When Done")}</button>
+          {question.automatic && <button type="button" className="dg-button" data-danger=""
+            onClick={() => waitForUpdates(true)}>{t("Stop Automatic Updates and Quit")}</button>}
+        </>}
+        <button type="button" className="dg-button" data-initial-focus="" onClick={() => setQuit("running")}>{t("Don’t Quit")}</button>
+      </Alert>
+      {handoff && <ExampleSheet t={t} title={handoff.title} open={handoff.open}
+        dismiss={() => setHandoff({ ...handoff, open: false })}>
+        <strong>{handoff.app.name}</strong> · {handoff.app.installed}
+      </ExampleSheet>}
       <WallpaperRefraction target={panelRef} />
       {expanded && menuBounds && <WallpaperRefraction target={menuBounds} band={12} />}
-      <div className="pd-menubar" inert={preview}>
+      <div className="pd-menubar" inert={preview || exited}>
         <span className="pd-menubar-apple" aria-hidden="true">
           <svg viewBox="0 0 24 24" width="13" height="13">
             <path d={RUNTIMES.native.path} />
           </svg>
         </span>
         <span className="pd-menubar-spacer" />
-        <button
+        {!exited && <button
           type="button"
           className="pd-menubar-item"
           ref={toggleRef}
@@ -488,11 +511,11 @@ export default function PopoverDemo({
           aria-expanded={expanded}
           onClick={() => {
             if (expanded) collapse();
-            else { setExpanded(true); setActive(false); }
+            else { setExpanded(true); desktop.deactivate(); }
           }}
         >
           {round && prefs.animateMenuBarIcon ? <Spinner /> : prefs.hideDockIcon && badge > 0 ? <MenuBadge count={badge} /> : <RefreshCw size={14} strokeWidth={2} />}
-        </button>
+        </button>}
       </div>
 
       <div
@@ -517,15 +540,16 @@ export default function PopoverDemo({
             <div className="pd-title-row">
               <div className="pd-title">
                 <span className="pd-name">DuoUpdater</span>
-                <span className="pd-self" title={t("What's New — DuoUpdater's own release notes")}>
+                <ActionButton className="pd-self" data-seen={seenNotes || undefined} onClick={() => { markSeen(true); reveal("changes"); }}
+                  aria-label={t("What's New")} title={t("What's New — DuoUpdater's own release notes")}>
                   <span>v{data.selfVersion}</span>
                   <PopoverGlyph name="sparkle" size={11} />
-                </span>
+                </ActionButton>
               </div>
               <div className="pd-header-tools">
                 <ActionButton
                   className="pd-icon-button"
-                  onClick={() => check("all")}
+                  onClick={() => { setDetail(null); check("all"); }}
                   disabled={!canCheck}
                   title={t("Rescan and check for updates")}
                   aria-label={t("Rescan and check for updates")}
@@ -536,19 +560,7 @@ export default function PopoverDemo({
                   className="pd-icon-button"
                   title={t("Settings")}
                   aria-label={t("Settings")}
-                  onClick={() => {
-                    collapse();
-                    setSettings("open");
-                    setActive(true);
-                    const desktop = desktopRef.current!;
-                    const bounds = desktop.getBoundingClientRect();
-                    if (bounds.top < 0 || bounds.bottom > window.innerHeight) {
-                      desktop.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
-                    }
-                    if (settings === "open") {
-                      desktop.querySelector<HTMLElement>(".dg-sidebar:not([inert]) input, .dg-sidebar-toggle")?.focus({ preventScroll: true });
-                    }
-                  }}
+                  onClick={() => openSettings()}
                 >
                   <PopoverGlyph name="settings" size={16} />
                 </ActionButton>
@@ -652,10 +664,14 @@ export default function PopoverDemo({
                             <AppRow
                               key={app.bundleID}
                               app={app}
+                              actions={appActions(app, list, t, openWindow, openExample)}
+                              onShow={() => openWindow({ tab: "Apps", id: app.bundleID })}
+                              starred={searching && prefs.starred.includes(app.bundleID)}
+                              muted={ignored(prefs, app) ? t("Ignored (row status)") :
+                                skipped(prefs, app) ? t("Skipped (row status)") : undefined}
+                              disabled={!!round}
                               runtimeTags={prefs.appRuntimeTags}
-                              state={failedIDs.has(app.bundleID)
-                                ? { kind: "failed", retrying: retrying.includes(app), disabled: !!round }
-                                : stateOf(app)}
+                              state={stateOf(app)}
                               byID={byID?.has(app) ?? false}
                               t={t}
                               onUpdate={() => failedIDs.has(app.bundleID) ? retry(app) : install([app])}
@@ -681,7 +697,7 @@ export default function PopoverDemo({
           </div>
 
           <div className="pd-cli">
-            {brewUpdates > 0 && (
+            {tools.brew.updates > 0 && (
               <ToolRow
                 icon={<Coffee size={15} strokeWidth={1.6} />}
                 title="Homebrew"
@@ -689,7 +705,9 @@ export default function PopoverDemo({
                 pending={t("%lld updates", brewUpdates)}
                 running={t("Running brew upgrade…")}
                 t={t}
-                onUpdate={runBrew}
+                onUpdate={() => tools.update(tools.brew)}
+                onCancel={() => tools.cancel(tools.brew)}
+                onShow={() => tools.show(tools.brew.name)}
               />
             )}
             {data.toolGroups.length > 0 && (
@@ -702,6 +720,8 @@ export default function PopoverDemo({
                 running={t("Installing")}
                 t={t}
                 onUpdate={() => tools.update()}
+                onCancel={() => tools.cancel()}
+                onShow={() => tools.show(data.toolGroups[0].name)}
               />
             )}
           </div>
@@ -723,21 +743,22 @@ export default function PopoverDemo({
             </label>
             <SortMenu value={order} onChange={setOrder} onBounds={setMenuBounds} t={t} />
             <span className="pd-footer-tools">
-              <span className="pd-icon-static" title={t("Release Log — when the apps you track shipped each version")}>
+              <ActionButton className="pd-icon-button" onClick={() => reveal("releases")}
+                aria-label={t("Release Log")} title={t("Release Log — when the apps you track shipped each version")}>
                 <PopoverGlyph name="releases" size={13} />
-              </span>
-              <span
-                className="pd-icon-static"
-                title={t("Network — what keeping these apps updated has cost, and every request behind it")}
+              </ActionButton>
+              <ActionButton className="pd-icon-button" onClick={() => reveal("network")}
+                aria-label={t("Network")} title={t("Network — what keeping these apps updated has cost, and every request behind it")}
               >
                 <PopoverGlyph name="network" size={13} />
-              </span>
-              <span className="pd-icon-static" title={t("Open Window — release notes and settings")}>
+              </ActionButton>
+              <ActionButton className="pd-icon-button" title={t("Open Window — release notes and settings")}
+                aria-label={t("Open Window — release notes and settings")} onClick={() => openWindow()}>
                 <PopoverGlyph name="window" size={13} />
-              </span>
-              <span className="pd-icon-static" title={t("Quit")}>
+              </ActionButton>
+              <ActionButton className="pd-icon-button" aria-label={t("Quit")} title={t("Quit")} onClick={requestQuit}>
                 <PopoverGlyph name="power" size={13} />
-              </span>
+              </ActionButton>
             </span>
           </footer>
         </div>

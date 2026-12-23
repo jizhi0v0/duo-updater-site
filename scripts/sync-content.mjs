@@ -154,6 +154,22 @@ if (process.argv.includes("--demo")) {
 
 await syncChangelog("CHANGELOG.md", "content/changelog.md");
 
+// The app adds dates to the published history after a release ships. Source
+// headings, Git tags and the date of this sync do not carry that information.
+const history = join(appRepo, "changelog", "published", "en.md");
+if (existsSync(history)) {
+  const source = await readFile(history, "utf8");
+  const dates = Object.fromEntries(
+    [...source.matchAll(/^##[ \t]+\[([0-9][0-9A-Za-z.-]*)\] - (\d{4}-\d{2}-\d{2})[ \t]*$/gm)]
+      .filter(([, version]) => compareVersions(version, released) <= 0)
+      .map(([, version, date]) => [version, date]),
+  );
+  await writeFile(join(siteRoot, "content/release-dates.json"), JSON.stringify(dates, null, 2) + "\n");
+  console.log(`→ content/release-dates.json (${Object.keys(dates).length} dates)`);
+} else {
+  console.warn("No published changelog in the app checkout. Keeping the existing release dates.");
+}
+
 // The translations the app's own What's New window reads: each covers the
 // recent versions, and older ones fall back to English — on this site too
 // (lib/changelog.ts). File names are the app's language codes (`zh-Hans.md`,

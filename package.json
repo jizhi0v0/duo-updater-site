@@ -8,11 +8,15 @@
     "start": "next start",
     "sync": "node scripts/sync-content.mjs",
     "sync:playground": "node scripts/sync-playground.mjs",
+    "test:demo": "node --test --test-concurrency=1 scripts/*.test.mjs",
+    "test:desktop": "node --test scripts/desktop.test.mjs",
+    "test:reference": "node --test scripts/reference.test.mjs",
+    "test:workbench": "node --test scripts/workbench.test.mjs",
     "test:settings": "node --test scripts/settings.test.mjs",
     "sync:settings": "node scripts/sync-settings.mjs"
   },
   "dependencies": {
-    "@duoupdater/glass": "file:vendor/duoupdater-glass-0.3.0-rc.1.tgz",
+    "@duoupdater/glass": "file:vendor/duoupdater-glass-0.3.0.tgz",
     "@vercel/analytics": "^2.0.1",
     "@vercel/speed-insights": "^2.0.0",
     "lucide-react": "^1.59.0",

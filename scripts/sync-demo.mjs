@@ -29,8 +29,8 @@ const DEMO_APPS = [
   { name: "Cursor", runtime: "electron" },
   { name: "Ghostty", runtime: "native" },
   { name: "Goose", runtime: "electron" },
-  { name: "Handy", runtime: "tauri" },
-  { name: "IINA", runtime: "native" },
+  { name: "Handy", runtime: "tauri", example: "interrupt" },
+  { name: "IINA", runtime: "native", example: "check" },
   { name: "Jan", runtime: "tauri" },
   { name: "KeePassXC", runtime: "qt" },
   { name: "Kiro", runtime: "electron" },
@@ -141,7 +141,7 @@ function fail(message) {
 
 /** "%lld" and "%@" become "{n}" and "{s}", which the page fills in. */
 function placeholders(value) {
-  return value.replace(/%(lld|d|ld)/g, "{n}").replace(/%@/g, "{s}");
+  return value.replace(/%(?:[0-9]+\$)?(?:lld|d|ld)/g, "{n}").replace(/%(?:[0-9]+\$)?@/g, "{s}");
 }
 
 export function catalogStrings(catalog, app, keys) {
@@ -311,7 +311,7 @@ export async function syncDemo({ appRepo, siteRoot, selfVersion }) {
   const rows = duoCheck();
   const apps = [];
   const icons = [];
-  for (const { name, runtime } of DEMO_APPS) {
+  for (const { name, runtime, example } of DEMO_APPS) {
     const matches = rows.filter((row) => !row.tool && row.bundleID === ids[name]);
     if (matches.length > 1) fail(`Multiple installations of ${name}`);
     const [row] = matches;
@@ -324,6 +324,7 @@ export async function syncDemo({ appRepo, siteRoot, selfVersion }) {
       bundleID: `example.duo.${slug}`,
       name,
       runtime,
+      example,
       source: row.source ?? "Other",
       ...versionLine(row),
       hasUpdate: row.hasUpdate,

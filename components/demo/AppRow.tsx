@@ -1,3 +1,6 @@
+import { ActionMenu, type MenuItem } from "@duoupdater/glass/overlays";
+import { Progress } from "@duoupdater/glass/collections";
+import "@duoupdater/glass/collections.css";
 import { Check, CircleCheck } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 
@@ -5,10 +8,10 @@ import type { DemoApp, Translate } from "@/lib/demo";
 import { ActionButton } from "./ActionButton";
 import { PopoverGlyph, Spinner } from "./PopoverGlyph";
 import { RUNTIMES, RuntimeGlyph } from "./RuntimeMark";
-import { canCancel, type RowState } from "./useDemoInstalls";
+import { canCancel, useDownloadFraction, type RowState } from "./useDemoInstalls";
 
 export function AppRow({
-  app,
+  app, actions, onShow, starred, muted, disabled,
   state,
   byID,
   runtimeTags,
@@ -19,6 +22,11 @@ export function AppRow({
   detailId,
 }: {
   app: DemoApp;
+  actions: MenuItem[];
+  onShow: () => void;
+  starred: boolean;
+  muted?: string;
+  disabled: boolean;
   state: RowState;
   byID: boolean;
   runtimeTags: boolean;
@@ -62,12 +70,15 @@ export function AppRow({
   }, [installing]);
 
   return (
-    <li className="pd-row" ref={row} data-check-failed={state.kind === "failed" || undefined}>
+    <ActionMenu contextOnly label={app.name} items={actions}>{trigger =>
+    <li {...trigger} tabIndex={0} className="pd-row" ref={row} data-check-failed={state.kind === "failed" || undefined}>
       {/* eslint-disable-next-line @next/next/no-img-element -- 64px PNGs sized for the 30pt slot at 2x */}
       <img className="pd-icon" src={app.icon} alt="" width={30} height={30} loading="lazy" />
       <div className="pd-text">
         <div className="pd-name-line">
-          <span className="pd-app-name">{app.name}</span>
+          <button type="button" className="pd-app-name" onClick={onShow} title={t("Show in Window")}>
+            {starred && "★ "}{app.name}
+          </button>
           <button
             type="button"
             hidden={!runtimeTags || !showMark}
@@ -89,13 +100,14 @@ export function AppRow({
               <span className="pd-version-new">{app.latest}</span>
             </>
           ) : (
-            <span className="pd-installed">v{state.kind === "updated" || state.kind === "current" && app.hasUpdate ? app.latest : app.installed}</span>
+            <span className="pd-installed">v{app.installed}</span>
           )}
         </div>
         {byID && <span className="pd-by-id" title={app.bundleID}>{t("By Bundle ID")}</span>}
       </div>
       <div className="pd-action">
-        <RowAction app={app} state={state} t={t} onUpdate={onUpdate} room={room} />
+        {muted ? <span className="pd-stage-label">{muted}</span>
+          : <RowAction app={app} state={state} t={t} onUpdate={onUpdate} disabled={disabled} room={room} />}
         {installing && (
           <ActionButton
             className="pd-cancel"
@@ -108,11 +120,23 @@ export function AppRow({
           </ActionButton>
         )}
       </div>
-    </li>
+    </li>}
+    </ActionMenu>
   );
 }
 
-function RowAction({ app, state, t, onUpdate, room }: {
+function DownloadMeter({ name, state, room }: {
+  name: string; state: Extract<RowState, { kind: "downloading" }>; room: number;
+}) {
+  const fraction = useDownloadFraction(state);
+  return <span className="pd-progress">
+    <Progress label={name} value={fraction} ring={room < 86} />
+    {room >= 51 && <span className="pd-percent">{Math.floor(fraction * 100)}%</span>}
+  </span>;
+}
+
+function RowAction({ app, state, t, onUpdate, room, disabled }: {
+  disabled: boolean;
   app: DemoApp;
   state: RowState;
   t: Translate;
@@ -130,37 +154,27 @@ function RowAction({ app, state, t, onUpdate, room }: {
       </>
     );
   }
-  if (!app.hasUpdate || state.kind === "current") {
+  if ((!app.hasUpdate && state.kind !== "updated") || state.kind === "current") {
     return <Check className="pd-current" size={11} strokeWidth={2.4} aria-label={t("Up to date")} />;
   }
   switch (state.kind) {
+    case "interrupted":
+      return <>
+        <span className="pd-stage-label">{t("Failed")}</span>
+        <ActionButton className="pd-button pd-row-button" disabled={disabled} onClick={onUpdate}>
+          {t("Retry")}
+        </ActionButton>
+      </>;
     case "pending":
       return (
-        <ActionButton className="pd-button pd-row-button" onClick={onUpdate}>
+        <ActionButton className="pd-button pd-row-button" disabled={disabled} onClick={onUpdate}>
           {t("Update")}
         </ActionButton>
       );
     case "stage":
       return <StageLabel label={t(state.stage)} room={room} />;
-    case "downloading": {
-      const percent = Math.floor(state.fraction * 100);
-      return (
-        <span className="pd-progress" role="progressbar" aria-label={app.name} aria-valuenow={percent} title={`${percent}%`}>
-          {room >= 86 ? (
-            <span className="pd-bar">
-              <span className="pd-bar-fill" style={{ width: `${percent}%` }} />
-            </span>
-          ) : (
-            <svg className="pd-ring" width="15" height="15" viewBox="0 0 15 15" aria-hidden="true">
-              <circle cx="7.5" cy="7.5" r="7.5" stroke="var(--pd-separator)" />
-              <circle cx="7.5" cy="7.5" r="7.5" pathLength="100" stroke="var(--pd-accent)"
-                strokeDasharray={`${Math.max(1, percent)} 100`} />
-            </svg>
-          )}
-          {room >= 51 && <span className="pd-percent">{percent}%</span>}
-        </span>
-      );
-    }
+    case "downloading":
+      return <DownloadMeter name={app.name} state={state} room={room} />;
     case "updated":
       return (
         <span className="pd-stage">

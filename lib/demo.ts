@@ -2,6 +2,7 @@
 // the pinned settings catalog have independent refresh scripts.
 import appStrings from "@/content/app-strings.json";
 import settingsStrings from "@/content/settings-strings.json";
+import demoLabels from "@/components/demo/settings/demoLabels.json";
 import demo from "@/content/demo-apps.json";
 import type { LocaleID } from "@/i18n/locales";
 
@@ -19,6 +20,8 @@ export interface DemoApp {
   releaseDate?: string;
   /** A transient initial check failure. A retry restores the known result. */
   checkError?: string;
+  /** One-shot simulated failures for the interactive tour. */
+  example?: "interrupt" | "check";
   hasUpdate: boolean;
   icon: string;
 }
@@ -27,6 +30,7 @@ export type ToolGroup = { name: string; updates: number };
 
 export interface DemoData {
   selfVersion: string;
+  syncedAt: string;
   apps: DemoApp[];
   /** Zero updates on an installed copy, or null for a demo without Homebrew. */
   homebrewUpdates: number | null;
@@ -43,5 +47,5 @@ export function demoData(): DemoData {
 }
 
 export function demoStrings(locale: LocaleID): AppStrings {
-  return { ...appStrings[locale], ...settingsStrings[locale] };
+  return { ...appStrings[locale], ...settingsStrings[locale], ...demoLabels[locale] };
 }

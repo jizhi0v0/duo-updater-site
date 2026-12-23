@@ -4,20 +4,23 @@ The website for [DuoUpdater](https://github.com/jizhi0v0/duo-updater). Next.js
 16, App Router, deployed on Vercel.
 
 ```sh
-npm install
+npm ci
 npm run dev        # http://localhost:3000
 npm run build
 ```
 
 ## Content
 
-Two kinds of app content are copied from the DuoUpdater repository.
+The site takes its release notes and screenshots from the DuoUpdater repository.
 
-- `content/changelog.md` — copied from the app repo's `CHANGELOG.md`, which is
-  the single source of truth for release notes.
+- `content/changelog.md` and `content/changelog/` contain the source release
+  notes and their translations.
+- `content/release-dates.json` records the dates in the app's published
+  `changelog/published/en.md`. Use the checkout with the published appcast
+  after a release. A version without a published date displays none.
 - `public/screenshots/*.png` — copied from the app repo's `assets/`.
 
-`npm run sync` refreshes both from a sibling `../duo-updater` checkout (override
+`npm run sync` refreshes these files from a sibling `../duo-updater` checkout (override
 with `APP_REPO=/path/to/duo-updater`). **Run it after every app release, then
 commit what changed.** The copies are deliberate: a deploy should never fail, or
 silently ship different prose, because GitHub's raw CDN was lagging.
@@ -39,9 +42,8 @@ The first figure on the home page uses the [DuoGlass package](#duoglass)
 and the HTML controls in `components/demo`. Its starting point is the menu
 bar window in DuoUpdater 0.5.47. The gear opens a settings window based on
 0.5.50. Search, sorting, tool groups, update queues, progress and preferences
-run in page memory. Reloading resets the demo. The main app window and Quit
-are visual references. The download link above the demo
-still points to the real release. The original menu bar screenshot appears
+run in page memory. The download link above the demo still points to the
+real release. The original menu bar screenshot appears
 on phones in portrait and landscape and whenever JavaScript is disabled.
 
 The demo uses sRGB stills from the opening frames of the Golden Gate
@@ -79,6 +81,61 @@ overlapping cards and tool groups separately. Test narrow layouts, long
 names, cancellation, keyboard navigation, the real download action and
 the fallback URL when release lookup fails.
 
+### Main window
+
+Click an app name or choose Changelog from its context menu. The footer
+opens the window without a particular destination. App and CLI lists share
+the search field with Restore. Remote has its own query. The active tab
+keeps its selection by ID as the list changes. Use the arrow keys to move
+through the tree and expand or collapse source groups.
+
+The first rescan demonstrates a failed check for IINA. The first Handy
+download is interrupted. Retry either example, or cancel an update in the
+other surface. Update All runs up to three app jobs at a time. Check
+concurrency in Settings has a separate purpose. Enabling backups retains
+the previous version when a simulated install completes. The Restore tab
+lets you inspect a backup and confirm restoring it.
+
+Notes, package names, versions and host responses are examples. Copying a
+note uses the browser clipboard only after a click. If access is denied,
+the text is selected for manual copying. The simulated hand-offs, CLI and
+package views never run commands or contact a host.
+
+### Desktop session
+
+The sparkle beside the version opens What's New. The sidebar lists the
+installed demo version and all older versions. The home page includes the
+version list and the installed notes. Selecting an older version loads the
+localized history from the site's prerendered `/changelog/notes.json` route
+once. Missing translations use English. If an entry cannot load, retry
+in the window or follow the link to that version in the changelog.
+Copy uses the selected release's Markdown or one list item per paragraph
+for legacy notes. If the browser blocks clipboard access, the same text
+is selected for manual copying. Escape returns to the Copy button.
+
+The timeline button opens Release Log. The example
+inventory records the snapshot date, so the Patterns grid remains empty
+until a fixture supplies exact publication times.
+
+The activity icon opens Network. Downloads counts completed transfers
+handled by the simulated updater. Requests shows example checks and
+transfer outcomes, with filters and a local NDJSON export. Discarding the
+request log retains the download ledger and the automatic update events.
+The first failed Handy install also appears in Diagnostics. A report starts
+from the example and can be edited or copied. The demo never sends it.
+
+With focus in the demo, use F6 and Shift-F6 to move between open windows.
+Command-comma opens Settings. Command-F focuses the current search field.
+Control also works in place of Command. The browser may reserve a shortcut.
+Open windows from the menu or their restore buttons at any time.
+
+Only scheduled background checks start automatic updates. Manual checks,
+per-app exclusions, skipped versions and ignored apps retain their own
+behavior. Background checks for sample hosts use the same schedule. The
+Quit button ends the simulated session after any active installs finish.
+Relaunch keeps preferences and installed versions. Reload the page to reset.
+
+
 ### Settings
 
 Open the gear at the top of the popover. The desktop, menu, preferences,
@@ -87,10 +144,20 @@ The separate Playground shows each control with neutral sample data.
 The settings window loads on demand. Close and reopen it from the gear,
 or restore a minimized window from the button at the lower right.
 
-General has 14 controls. The other twelve pages show a summary and the
-selected search result. Try searching for TestFlight, selecting a result
-and changing the picker. Changing the Dock setting moves the count on or
-off the menu bar. The demo simulates a signed-out account. In the fixture,
+General has 14 controls. Automatic Updates includes the suggestions board.
+Backups lets you choose a destination and clean up sample copies. Right-click
+an app in the menu to change its automatic update policy. All 13 pages
+are interactive. Search the 44 settings and the examples Lumen and Orbit.
+Notifications controls which tools contribute to the badge. Storage shows
+the local part of the backup inventory. Manage opens Backups and clears
+the search. Try adding a duplicate folder, changing channels, using a
+sample account or cancelling an Xcode download while switching pages.
+
+The app icon in `public/demo/updater.png` is the 128 px rendition in the
+0.5.50 (182) release's AppIcon.icns. Sign-in, host checks, CLI setup,
+permission requests and reports use examples. Credential fields are
+read-only. Changing the Dock setting moves the count on or off the menu
+bar. Homebrew notifications start enabled in this example. In the fixture,
 `homebrewUpdates` is a count (including zero) or `null` for no Homebrew.
 The window never queries a visitor's Mac or runs an installer.
 
@@ -98,20 +165,35 @@ Run `npm run sync:settings` to extract the strings listed in
 `scripts/settings-keys.json` from the pinned tag in a sibling `duo-updater`
 checkout. Set `APP_REPO` to use another checkout containing the same tag.
 This command only refreshes `content/settings-strings.json`. The site
-supplies its own window labels in `components/demo/settings/windowLabels.json`.
+supplies its own window labels in `components/demo/settings/windowLabels.json`
+and simulation labels in `demoLabels.json` in the same directory.
+
+### Browser regression tests
 
 Run `npm run build` and `npm start` before the browser tests. In another
 terminal, run `npx playwright install webkit firefox`, then
-`npm run test:settings`. Set `BROWSER=firefox` or `BROWSER=chrome` to
-repeat with Firefox or an installed Chrome. `SITE_URL` defaults to
+`npm run test:demo`. Set `BROWSER=firefox` or `BROWSER=chrome` to repeat
+with Firefox or an installed Chrome. `SITE_URL` defaults to
 `http://localhost:3000`. Use the English root URL for these tests.
+
+| Command | Coverage |
+| --- | --- |
+| `npm run test:settings` | Pages, search, menus, sheets and field interaction |
+| `npm run test:workbench` | App and package lists, backups, queue, failures and retry |
+| `npm run test:desktop` | Window focus, scheduled checks, history, exports, quit and relaunch |
+| `npm run test:reference` | Localized home and editor links, packaged components, download and static image |
+
+Use `EXPECT_RELEASE_FALLBACK=1 npm run test:reference` against a build
+with the latest release unavailable. It requires the releases page link
+on each localized home page. The flag only changes the assertion.
 
 ## DuoGlass
 
-The site installs `@duoupdater/glass` from a versioned archive in `vendor/`.
+The site installs `@duoupdater/glass` 0.3.0 from a versioned archive in `vendor/`.
 `npm ci` verifies it against `package-lock.json`. The library and Playground
-sources live in the separate `duo-glass` repository. A site checkout builds
-on its own.
+sources live in [duo-glass](https://github.com/jizhi0v0/duo-glass). A site
+checkout builds on its own. For smaller integrations, see `examples/panel`
+and `examples/reading-list` in the matching 0.3.0 library source.
 
 The credit below the interactive home page demo opens `/duoglass`. The
 static screenshot keeps its original caption without the credit. Localized
@@ -119,8 +201,7 @@ pages keep their prefix, so the editor can link back to the same language.
 The editor runs in English in a standalone document. Its scripts and styles
 load only on that route.
 
-Leave `DUOGLASS_GITHUB_URL` unset until the DuoGlass repository is public.
-To show the editor's GitHub button, set it to the full repository URL
+To show the editor's GitHub button, set `DUOGLASS_GITHUB_URL` to the repository URL
 (`https://github.com/<owner>/<repo>`) in the site's build environment and
 rebuild. The link opens in a new tab to preserve unsaved edits.
 

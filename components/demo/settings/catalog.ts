@@ -157,8 +157,10 @@ export const settings: Entry[] = [
   { id: "recipes", page: "diagnostics", label: "field.recipes" },
 ];
 
-export const sampleApps: Entry[] = [
-  { id: "ignore-lumen", page: "ignored", label: "Lumen", card: "card.IgnoredApps" },
-  { id: "skip-lumen", page: "ignored", label: "Lumen", version: "2.0", card: "card.SkippedVersions" },
-  { id: "recipe-orbit", page: "diagnostics", label: "Orbit", card: "card.DetectionRecipes" },
-];
+export function libraryEntries(prefs: import("./preferences").Preferences): Entry[] {
+  return [
+    ...prefs.ignored.map(app => ({ ...app, id: "ignore-" + app.id, page: "ignored" as const, card: "card.IgnoredApps" })),
+    ...prefs.skipped.map(app => ({ ...app, id: "skip-" + app.id, page: "ignored" as const, card: "card.SkippedVersions" })),
+    { id: "recipe-orbit", page: "diagnostics", label: "Orbit", card: "card.DetectionRecipes" },
+  ];
+}

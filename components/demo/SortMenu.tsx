@@ -6,7 +6,7 @@ import { PopoverGlyph } from "./PopoverGlyph";
 
 export type ListOrder = { sort: "name" | "recent"; group: "none" | "source" };
 
-const groups = [
+export const orderGroups = [
   { key: "sort", label: "Sort", choices: [["name", "Name"], ["recent", "Recent"]] },
   { key: "group", label: "Group By", choices: [["none", "None"], ["source", "Update Source"]] },
 ] as const;
@@ -121,7 +121,7 @@ export function SortMenu({ value, onChange, onBounds, t }: {
       </button>
       {open && (
         <div className="pd-sort-menu dg-menu" ref={menu} role="menu" aria-label={t("Sort")}>
-          {groups.map(({ key, label, choices }) => (
+          {orderGroups.map(({ key, label, choices }) => (
             <div key={key} role="group" aria-label={t(label)}>
               <div className="pd-sort-label">{t(label)}</div>
               {choices.map(([choice, title]) => (
