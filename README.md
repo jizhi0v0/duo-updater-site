@@ -43,8 +43,17 @@ and the HTML controls in `components/demo`. Its starting point is the menu
 bar window in DuoUpdater 0.5.47. The gear opens a settings window based on
 0.5.50. Search, sorting, tool groups, update queues, progress and preferences
 run in page memory. The download link above the demo still points to the
-real release. The original menu bar screenshot appears
-on phones in portrait and landscape and whenever JavaScript is disabled.
+real release. On phones in both orientations and when scripting is
+disabled, the page shows the matching light or dark illustration. Both
+come from the same English sample data as the interactive demo.
+
+To refresh them, start a local production build and run
+`SITE_URL=http://localhost:3000 npm run capture:menu` with Chrome installed
+on macOS. The script captures the sample panel at 420 × 680 and 2× scale
+in a new browser context for each appearance. Check the version, counts,
+icons, last row and translated descriptions before committing the two PNGs
+in `public/demo/`. Rebuild to verify Next.js serves the new images.
+The original release screenshot stays in `public/screenshots/` for content sync.
 
 The demo uses sRGB stills from the opening frames of the Golden Gate
 Sunset and Night aerials in macOS 27. Light mode uses the sunset with a
@@ -187,13 +196,45 @@ Use `EXPECT_RELEASE_FALLBACK=1 npm run test:reference` against a build
 with the latest release unavailable. It requires the releases page link
 on each localized home page. The flag only changes the assertion.
 
+### Compare two production builds
+
+Run both English roots on loopback on the same Mac. Close other test
+processes before measuring. Use the same display, Chrome version and
+power settings for both runs.
+
+```sh
+BASELINE_URL=http://localhost:3001 SITE_URL=http://localhost:3000 npm run compare:demo
+```
+
+The command saves paired 2× PNGs and `report.json` in a local temporary
+directory. It captures the panel, General, the selected schedule, hover
+and Setapp help at 1440 × 960 in both appearances. The clock stays fixed
+during capture so “just now” cannot change while the page loads. Each
+scene must produce two identical consecutive captures. The script also checks
+resting geometry and idle animation work. Add `-- --strict` to fail when any
+pixel changes by more than one level in any channel. Run that check
+against the same build first to isolate capture noise.
+
+The timing sample uses fresh pages, normal motion and the browser's own
+frame clock. It checks the actual scroll position between frames to
+verify that the content moved in both directions.
+Compare median, p95, p99 and intervals over 25 ms during four seconds of
+scrolling. Repeat a slowdown on an idle machine before attributing it to
+a code change. For a visual difference inspect both PNGs and the recorded
+bounds, then compare the affected gesture with the native reference and
+the DuoGlass browser tests. Keep private captures local. Only adopt a new
+baseline after explaining the differences.
+
 ## DuoGlass
 
-The site installs `@duoupdater/glass` 0.3.0 from a versioned archive in `vendor/`.
+See the [integration plan](docs/duo-glass-plan.md) for milestone results,
+release checks and the remaining work before 1.0.
+
+The site installs the `@duoupdater/glass` 0.3.1-rc.1 candidate from a versioned archive in `vendor/`.
 `npm ci` verifies it against `package-lock.json`. The library and Playground
 sources live in [duo-glass](https://github.com/jizhi0v0/duo-glass). A site
 checkout builds on its own. For smaller integrations, see `examples/panel`
-and `examples/reading-list` in the matching 0.3.0 library source.
+and `examples/reading-list` in the matching library source.
 
 The credit below the interactive home page demo opens `/duoglass`. The
 static screenshot keeps its original caption without the credit. Localized

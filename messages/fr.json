@@ -31,7 +31,7 @@
   "menuBar": {
     "playground": "Ouvrir le Playground",
     "demo": "Essayez la recherche ou simulez une mise à jour sans rien modifier sur votre Mac.",
-    "alt": "Le panneau de DuoUpdater ouvert depuis la barre des menus, avec l’en-tête « 89 updates available » (89 mises à jour disponibles), un bouton « Update All » et un champ de recherche. Chaque ligne indique la version installée, la nouvelle version, un petit badge précisant avec quoi l’app est conçue, et un bouton « Update » ; la ligne d’Anki va de 26.9.2 à 26.09.3. Au survol du badge de BetterDisplay, une fiche indique : « Native — a native Mac app, built straight on Apple's frameworks, not a cross-platform runtime. Links AppKit and SwiftUI. Built with the macOS 27.0 SDK. » (une app Mac native, conçue directement sur les frameworks d’Apple et non sur un environnement multiplateforme, liée à AppKit et SwiftUI, compilée avec le SDK macOS 27.0). En bas, deux lignes : « Homebrew », avec « 9 updates · 3 not checked » (9 mises à jour, 3 non vérifiés), et « Other tools » (Autres outils), avec « 1 update · 1 held back » (1 mise à jour, 1 retenue).",
+    "alt": "Le menu de DuoUpdater affiche 14 mises à jour d’apps, les versions installées et les nouvelles, un champ de recherche et des boutons pour mettre à jour une app ou toutes à la fois. Homebrew et les autres outils ont leurs propres boutons de mise à jour.",
     "caption": "Comparez les versions et choisissez les apps à mettre à jour."
   },
   "features": {

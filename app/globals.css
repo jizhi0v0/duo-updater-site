@@ -512,7 +512,7 @@ body[data-positioning] {
 }
 
 .menu-bar-shot .shot-caption,
-.menu-bar-shot > .shot-narrow {
+.menu-bar-shot > picture {
   display: none;
 }
 
@@ -521,7 +521,7 @@ body[data-positioning] {
   .menu-bar-shot { --pd-boot-timer: paused; }
 
   .menu-bar-shot .shot-caption,
-  .menu-bar-shot > .shot-narrow {
+  .menu-bar-shot > picture {
     display: block;
   }
 

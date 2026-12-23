@@ -1,4 +1,4 @@
-import Image from "next/image";
+import Image, { getImageProps } from "next/image";
 
 import { ArrowRight, Check } from "lucide-react";
 import { getTranslations } from "next-intl/server";
@@ -17,9 +17,10 @@ import { SITE } from "@/lib/site";
 // number typed by hand. The hand-typed ones were wrong — every figure claimed a
 // height of 520 against four different aspect ratios, so the browser reserved the
 // wrong box and the page jumped when each image landed.
+import menuDark from "@/public/demo/menu-dark.png";
+import menuLight from "@/public/demo/menu-light.png";
 import changelogShot from "@/public/screenshots/changelog.png";
 import cliShot from "@/public/screenshots/cli.png";
-import menuBarShot from "@/public/screenshots/menu-bar.png";
 import releaseLogShot from "@/public/screenshots/release-log-timeline.png";
 import settingsShot from "@/public/screenshots/settings.png";
 import xcodeShot from "@/public/screenshots/xcode.png";
@@ -34,6 +35,8 @@ export default async function HomePage({ locale }: { locale: LocaleID }) {
   const installed = notes.findIndex(entry => entry.version === data.selfVersion);
   // Every string on the page goes through the CJK line-break fixes.
   const t = (key: Parameters<typeof translate>[0]) => typeset(locale, translate(key));
+  const menu = { alt: t("menuBar.alt"), sizes: "min(100vw - 3rem, 420px)" };
+  const { props: dark } = getImageProps({ ...menu, src: menuDark });
   const isEnglish = locale === "en";
   const pageURL = isEnglish ? SITE.url : `${SITE.url}${localizedPath(locale, "/")}`;
 
@@ -90,14 +93,10 @@ export default async function HomePage({ locale }: { locale: LocaleID }) {
       </section>
 
       <figure className="shot menu-bar-shot">
-        <Image
-          src={menuBarShot}
-          alt={t("menuBar.alt")}
-          className="shot-narrow"
-          sizes="(max-width: 420px) 100vw, 420px"
-          placeholder="blur"
-          fetchPriority="high"
-        />
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcSet={dark.srcSet} sizes={dark.sizes} />
+          <Image {...menu} src={menuLight} className="shot-narrow" fetchPriority="high" />
+        </picture>
         <PopoverDemo
           data={data}
           releases={installed < 0 ? null : {

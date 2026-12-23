@@ -12,7 +12,7 @@ before(async () => {
 });
 after(async () => browser?.close());
 
-export async function demoPage(t, { clock, ...options } = {}, path = "/") {
+export async function sitePage(t, { clock, ...options } = {}, path = "/") {
   const page = await browser.newPage({
     viewport: { width: 1440, height: 960 }, colorScheme: "light", reducedMotion: "reduce", ...options,
   });
@@ -27,6 +27,11 @@ export async function demoPage(t, { clock, ...options } = {}, path = "/") {
   // first background check, uses the same timer implementation.
   if (clock) await page.clock.install({ time: new Date("2026-10-25T12:00:00Z") });
   await page.goto(new URL(path, url).href, { waitUntil: "domcontentloaded" });
+  return page;
+}
+
+export async function demoPage(t, options, path) {
+  const page = await sitePage(t, options, path);
   await page.locator(".pd-boot[data-phase=ready]").waitFor({ state: "attached" });
   const menu = page.locator(".pd-menubar-item");
   return { page, menu, panel: page.locator(".pd-panel") };

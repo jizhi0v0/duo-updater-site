@@ -31,7 +31,7 @@
   "menuBar": {
     "playground": "Playground を開く",
     "demo": "Mac に変更を加えずに、検索や模擬アップデートを試せます。",
-    "alt": "DuoUpdaterのメニューバーのポップオーバー。見出しは「89 updates available」（89件のアップデート）で、「Update All」ボタンと検索フィールドがあります。各行には、インストール済みのバージョン、新しいバージョン、アプリの実装技術を示す小さなバッジ、「Update」ボタンが並びます。Ankiの行は「26.9.2」から「26.09.3」です。BetterDisplayのバッジに重ねたホバーカードには「Native — a native Mac app, built straight on Apple's frameworks, not a cross-platform runtime. Links AppKit and SwiftUI. Built with the macOS 27.0 SDK.」とあります（クロスプラットフォームのランタイムではなく、Appleのフレームワーク上に直接作られたネイティブのMacアプリで、AppKitとSwiftUIをリンクし、macOS 27.0 SDKでビルドされている、という意味）。下部には2つの行があり、「Homebrew」には「9 updates · 3 not checked」（アップデート9件、未チェック3件）、「Other tools」（その他のツール）には「1 update · 1 held back」（アップデート1件、保留1件）と表示されています。",
+    "alt": "DuoUpdaterのメニューに、14件のアプリのアップデート、インストール済みのバージョンと新しいバージョン、検索欄、個別更新と一括更新のボタンが表示されています。Homebrewとその他のツールにはそれぞれ更新ボタンがあります。",
     "caption": "バージョンを比較して、更新するアプリを選べます。"
   },
   "features": {
