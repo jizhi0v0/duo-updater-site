@@ -4,7 +4,9 @@
 
 **Les sauvegardes sont désactivées par défaut pour les nouveaux utilisateurs.** Activez-les dans **Réglages → Sauvegardes** avant la mise à jour. Certaines mises à niveau proposent aussi une sauvegarde ponctuelle. La sauvegarde couvre uniquement l’app. Vos documents, réglages et bases de données doivent être sauvegardés séparément.
 
-Retrouvez les copies enregistrées dans l’app ou avec `duo backups`. Certaines installations via Homebrew ou l’App Store créent une copie temporaire pour restaurer l’app en cas d’échec. Elle est supprimée une fois l’installation réussie.
+Retrouvez les copies enregistrées dans l’app ou avec `duo backups`.
+
+Sans sauvegarde classique, les mises à jour de l’App Store et de Homebrew tentent de créer une copie temporaire pour restaurer l’app en cas d’interruption. Elle est supprimée une fois la mise à jour réussie. La protection est activée par défaut. Survolez la progression de la sauvegarde pour voir le type de copie. Pour éviter les copies temporaires, désactivez **Réglages → Sauvegardes → Protection de l’installation**.
 
 ## Vérifications effectuées par DuoUpdater
 

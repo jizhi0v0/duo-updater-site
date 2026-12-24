@@ -4,7 +4,9 @@
 
 **Las copias de seguridad están desactivadas de forma predeterminada para los nuevos usuarios.** Actívalas en **Ajustes → Copias de seguridad** antes de actualizar. Algunas actualizaciones también ofrecen la opción de hacer una copia solo esa vez. La copia de seguridad incluye únicamente la app. Tus documentos, ajustes y bases de datos necesitan sus propias copias de seguridad.
 
-Consulta las copias guardadas en la app o con `duo backups`. Algunas instalaciones de Homebrew y la App Store crean una copia temporal para recuperar la app si falla la instalación. La copia se elimina cuando la instalación termina correctamente.
+Consulta las copias guardadas en la app o con `duo backups`.
+
+Si no haces una copia normal, las actualizaciones del App Store y Homebrew intentan crear una copia temporal para recuperar la app en caso de interrupción. Se elimina al completarse la actualización. La protección está activada por defecto. Pasa el puntero sobre el progreso de la copia para ver el tipo de copia. Para omitir las copias temporales, desactiva **Ajustes → Copias de seguridad → Protección de la instalación**.
 
 ## Qué comprueba DuoUpdater
 
