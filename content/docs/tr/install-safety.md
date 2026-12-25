@@ -4,7 +4,9 @@
 
 **Yeni kullanıcılar için yedekleme saptanmış olarak kapalıdır.** Güncellemeden önce **Ayarlar → Yedekler** bölümünden yedeklemeyi açın. Bazı yükseltmelerde tek seferlik yedekleme seçeneği de sunulur. Yedek yalnızca uygulamanın kendisini kapsar. Belgelerinizi, ayarlarınızı ve veri tabanlarınızı ayrıca yedeklemeniz gerekir.
 
-Kaydedilen kopyaları uygulamada veya `duo backups` komutuyla bulabilirsiniz. Homebrew veya App Store ile yapılan bazı yüklemelerde, hata durumunda uygulamayı geri yüklemek için geçici bir kopya oluşturulur. Yükleme başarıyla tamamlandığında bu kopya silinir.
+Kaydedilen kopyaları uygulamada veya `duo backups` komutuyla bulabilirsiniz.
+
+Normal yedek alınmadığında App Store ve Homebrew güncellemelerinde kesinti durumunda kurtarma için geçici bir kopya oluşturulmaya çalışılır. Güncelleme başarılı olduğunda kopya silinir. Koruma varsayılan olarak açıktır. Kopya türünü görmek için imleci yedekleme ilerlemesinin üzerine getirin. Geçici kopyaları atlamak için **Ayarlar → Yedekler → Yükleme koruması** seçeneğini kapatın.
 
 ## DuoUpdater neleri denetler?
 

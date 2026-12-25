@@ -4,7 +4,9 @@
 
 **Wenn du DuoUpdater zum ersten Mal verwendest, sind Backups standardmäßig deaktiviert.** Aktiviere sie vor dem Update unter **Einstellungen → Backups**. Bei manchen Upgrades kannst du auch ein einmaliges Backup erstellen. Ein Backup umfasst die App selbst. Für deine Dokumente, Einstellungen und Datenbanken brauchst du eigene Backups.
 
-Gesicherte Kopien findest du in der App oder mit `duo backups`. Bei manchen Installationen über Homebrew oder den App Store wird für den Fall eines Fehlers eine temporäre Kopie angelegt. Nach erfolgreicher Installation wird sie gelöscht.
+Gesicherte Kopien findest du in der App oder mit `duo backups`.
+
+Ohne reguläres Backup versucht DuoUpdater bei Updates über den App Store oder Homebrew, eine temporäre Kopie zur Wiederherstellung bei Abbruch anzulegen. Nach erfolgreichem Update wird sie gelöscht. Der Installationsschutz ist standardmäßig aktiv. Bewege den Zeiger über den Sicherungsfortschritt, um die Art der Kopie zu sehen. Für Updates ohne temporäre Kopien deaktiviere **Einstellungen → Backups → Installationsschutz**.
 
 ## Was DuoUpdater prüft
 

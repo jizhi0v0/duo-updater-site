@@ -4,7 +4,9 @@
 
 **Per i nuovi utenti, i backup sono disattivati di default.** Attivali in **Impostazioni → Backup** prima di aggiornare. Per alcuni aggiornamenti puoi anche eseguire un backup una tantum. Il backup include solo l’app. Documenti, impostazioni e database richiedono backup separati.
 
-Trovi le copie salvate nell’app o con `duo backups`. Alcune installazioni tramite Homebrew o App Store creano una copia temporanea per ripristinare l’app in caso di errore. La copia viene eliminata al termine dell’installazione se questa va a buon fine.
+Trovi le copie salvate nell’app o con `duo backups`.
+
+Senza un backup normale, gli aggiornamenti da App Store e Homebrew tentano di creare una copia temporanea per il ripristino in caso di interruzione. La copia viene eliminata se l’aggiornamento riesce. La protezione è attiva per impostazione predefinita. Passa il puntatore sull’avanzamento del backup per vedere il tipo di copia. Per evitare copie temporanee, disattiva **Impostazioni → Backup → Protezione installazione**.
 
 ## Cosa verifica DuoUpdater
 

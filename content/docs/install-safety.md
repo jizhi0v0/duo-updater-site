@@ -4,7 +4,9 @@
 
 **Backups are off by default for new users.** Turn them on in **Settings → Backups** before updating. Some upgrades also offer a one-time backup. A backup covers the app itself. Your documents, settings and databases need their own backups.
 
-Find saved copies in the app or with `duo backups`. Some Homebrew and App Store installs create a temporary copy for recovery if installation fails. It is removed after a successful install.
+Find saved copies in the app or with `duo backups`.
+
+Without a regular backup, App Store and Homebrew updates try to create a temporary copy for recovery if interrupted. It’s deleted after a successful update. Install protection is on by default. Hover over the backup progress to see which copy is being made. To skip temporary copies, turn off **Settings → Backups → Install protection**.
 
 ## What DuoUpdater checks
 

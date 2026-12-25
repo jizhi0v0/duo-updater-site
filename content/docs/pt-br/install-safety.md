@@ -4,7 +4,9 @@
 
 **Os backups ficam desativados por padrão para novos usuários.** Ative-os em **Ajustes → Backups** antes de atualizar. Algumas atualizações também oferecem a opção de fazer um backup só daquela vez. O backup inclui apenas o app. Você precisa fazer backups separados dos documentos, ajustes e bancos de dados.
 
-Encontre as cópias salvas no app ou com `duo backups`. Algumas instalações pelo Homebrew ou pela App Store criam uma cópia temporária para restaurar o app em caso de falha. A cópia é apagada quando a instalação é concluída com sucesso.
+Encontre as cópias salvas no app ou com `duo backups`.
+
+Sem um backup comum, as atualizações da App Store e do Homebrew tentam criar uma cópia temporária para recuperação em caso de interrupção. Ela é apagada quando a atualização é concluída com sucesso. A proteção vem ativada por padrão. Passe o ponteiro sobre o progresso do backup para ver o tipo de cópia. Para evitar cópias temporárias, desative **Ajustes → Backups → Proteção da instalação**.
 
 ## O que o DuoUpdater verifica
 
