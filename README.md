@@ -230,7 +230,7 @@ baseline after explaining the differences.
 See the [integration plan](docs/duo-glass-plan.md) for milestone results,
 release checks and the remaining work before 1.0.
 
-The site installs the `@duoupdater/glass` 0.3.1-rc.1 candidate from a versioned archive in `vendor/`.
+The site installs the `@duoupdater/glass` 0.3.1 package from a versioned archive in `vendor/`.
 `npm ci` verifies it against `package-lock.json`. The library and Playground
 sources live in [duo-glass](https://github.com/jizhi0v0/duo-glass). A site
 checkout builds on its own. For smaller integrations, see `examples/panel`
